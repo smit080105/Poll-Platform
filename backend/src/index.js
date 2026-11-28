@@ -3,6 +3,7 @@ import { prisma } from './database.js';
 import { logger } from './utils/logger.js';
 import { validateJwtConfiguration } from './utils/jwt.js';
 import app from './app.js';
+import { closeRateLimitStore } from './utils/rateLimitStore.js';
 
 if (!process.env.DATABASE_URL) {
   logger.fatal('Missing required environment variable: DATABASE_URL');
@@ -16,6 +17,9 @@ try {
 }
 
 const httpServer = createServer(app);
+httpServer.requestTimeout = 30_000;
+httpServer.headersTimeout = 31_000;
+httpServer.keepAliveTimeout = 65_000;
 
 const PORT = process.env.PORT || 5000;
 httpServer.listen(PORT, () => {
@@ -46,6 +50,7 @@ const shutdown = (signal) => {
 
     try {
       await prisma.$disconnect();
+      await closeRateLimitStore();
     } catch (error) {
       logger.error({ err: error }, 'Failed to disconnect Prisma during shutdown');
       process.exit(1);

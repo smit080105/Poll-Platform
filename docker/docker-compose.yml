@@ -4,6 +4,19 @@
 # Usage: docker compose -f docker/docker-compose.yml up --build
 
 services:
+  redis:
+    image: redis:7-alpine
+    container_name: pollwave-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    volumes:
+      - redis_data:/var/lib/redis
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   # ── PostgreSQL Database ──
   postgres:
     image: postgres:16-alpine
@@ -34,11 +47,14 @@ services:
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in docker/.env}
       JWT_PREVIOUS_SECRETS: ${JWT_PREVIOUS_SECRETS:-}
       ORGANIZER_SIGNUP_CODE: ${ORGANIZER_SIGNUP_CODE:-}
+      REDIS_URL: redis://redis:6379
       PORT: 5000
       CLIENT_URL: ${CLIENT_URL:-http://localhost:3000}
       NODE_ENV: production
     depends_on:
       postgres:
+        condition: service_healthy
+      redis:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
@@ -101,5 +117,6 @@ services:
 
 volumes:
   postgres_data:
+  redis_data:
   certbot_conf:
   certbot_webroot:

@@ -49,6 +49,7 @@ model AuditLog {
 
   @@index([actorId, createdAt])
   @@index([targetType, targetId])
+  @@index([createdAt])
 }
 
 model Poll {
@@ -69,6 +70,10 @@ model Poll {
   options        Option[]
   participations Participation[]
   ballots        Ballot[]
+
+  @@index([organizerId, createdAt])
+  @@index([isPublic, status, startDate, endDate])
+  @@index([status, endDate])
 }
 
 model Option {
@@ -79,6 +84,7 @@ model Option {
   ballots Ballot[]
 
   @@unique([id, pollId])
+  @@index([pollId])
 }
 
 model Participation {
@@ -89,6 +95,7 @@ model Participation {
   pollId String
 
   @@unique([userId, pollId])
+  @@index([pollId])
 }
 
 model Ballot {
@@ -99,4 +106,5 @@ model Ballot {
   optionId String
 
   @@index([pollId])
+  @@index([pollId, optionId])
 }

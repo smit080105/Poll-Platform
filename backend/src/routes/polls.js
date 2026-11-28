@@ -8,6 +8,7 @@ import { canAccessPoll } from '../utils/pollAccess.js';
 import { validatePollInput } from '../utils/validators.js';
 import { logError } from '../utils/logger.js';
 import { recordAuditLog } from '../utils/audit.js';
+import { getRateLimitStore } from '../utils/rateLimitStore.js';
 
 const router = Router();
 
@@ -17,7 +18,14 @@ export const pollCreateLimiter = rateLimit({
   message: { error: 'Too many poll creation attempts. Please try again later.' },
   standardHeaders: true,
   legacyHeaders: false,
+  store: getRateLimitStore(),
 });
+
+const getPagination = (req, defaultLimit = 50) => {
+  const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || defaultLimit));
+  const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+  return { take: limit, skip: (page - 1) * limit, limit, page };
+};
 
 // Create poll (Organizer only)
 router.post('/', pollCreateLimiter, authenticate, roleGuard('ORGANIZER'), async (req, res) => {
@@ -77,16 +85,26 @@ router.post('/', pollCreateLimiter, authenticate, roleGuard('ORGANIZER'), async 
 // List organizer's polls
 router.get('/', authenticate, roleGuard('ORGANIZER'), async (req, res) => {
   try {
-    const polls = await prisma.poll.findMany({
-      where: { organizerId: req.user.id },
-      include: {
-        options: true,
-        _count: { select: { ballots: true } }
-      },
-      orderBy: { createdAt: 'desc' }
-    });
+    const { take, skip, limit, page } = getPagination(req);
+    const where = { organizerId: req.user.id };
+    const [polls, total] = await Promise.all([
+      prisma.poll.findMany({
+        where,
+        include: {
+          options: true,
+          _count: { select: { ballots: true } }
+        },
+        orderBy: { createdAt: 'desc' },
+        take,
+        skip
+      }),
+      prisma.poll.count({ where })
+    ]);
 
     const now = new Date();
+    res.setHeader('X-Total-Count', total);
+    res.setHeader('X-Page', page);
+    res.setHeader('X-Page-Size', limit);
     res.json(polls.map((poll) => {
       if (poll.status === 'ACTIVE' && now <= new Date(poll.endDate)) {
         const { _count, ...pollWithoutCount } = poll;
@@ -104,20 +122,30 @@ router.get('/', authenticate, roleGuard('ORGANIZER'), async (req, res) => {
 router.get('/public', async (req, res) => {
   try {
     const now = new Date();
-    const polls = await prisma.poll.findMany({
-      where: {
-        isPublic: true,
-        status: 'ACTIVE',
-        startDate: { lte: now },
-        endDate: { gte: now }
-      },
-      include: {
-        options: true,
-        organizer: { select: { name: true } }
-      },
-      orderBy: { createdAt: 'desc' }
-    });
+    const { take, skip, limit, page } = getPagination(req);
+    const where = {
+      isPublic: true,
+      status: 'ACTIVE',
+      startDate: { lte: now },
+      endDate: { gte: now }
+    };
+    const [polls, total] = await Promise.all([
+      prisma.poll.findMany({
+        where,
+        include: {
+          options: true,
+          organizer: { select: { name: true } }
+        },
+        orderBy: { createdAt: 'desc' },
+        take,
+        skip
+      }),
+      prisma.poll.count({ where })
+    ]);
 
+    res.setHeader('X-Total-Count', total);
+    res.setHeader('X-Page', page);
+    res.setHeader('X-Page-Size', limit);
     res.json(polls);
   } catch (error) {
     logError(req, error, 'List public polls request failed');

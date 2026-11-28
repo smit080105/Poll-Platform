@@ -7,6 +7,7 @@ import { authenticate } from '../middleware/auth.js';
 import { validateEmail } from '../utils/validators.js';
 import { signJwt } from '../utils/jwt.js';
 import { logError } from '../utils/logger.js';
+import { getRateLimitStore } from '../utils/rateLimitStore.js';
 
 const router = Router();
 
@@ -16,6 +17,7 @@ export const loginLimiter = rateLimit({
   message: { error: 'Too many login attempts. Please try again in 15 minutes.' },
   standardHeaders: true,
   legacyHeaders: false,
+  store: getRateLimitStore(),
 });
 
 export const registrationLimiter = rateLimit({
@@ -24,6 +26,7 @@ export const registrationLimiter = rateLimit({
   message: { error: 'Too many registration attempts. Please try again in 15 minutes.' },
   standardHeaders: true,
   legacyHeaders: false,
+  store: getRateLimitStore(),
 });
 
 const normalizeEmail = (value = '') => value.trim().toLowerCase();
