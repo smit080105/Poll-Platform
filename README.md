@@ -170,6 +170,13 @@ The second migration adds unique share IDs to existing polls. Do not mark the ba
 
 The database-integrity migration constrains roles, poll types, and statuses to values supported by the application. If an existing database contains other values, migration stops with an explicit error; reconcile those records before retrying.
 
+### Production scaling
+
+- Public and organizer poll lists use server-side pagination (`page` and `limit`, with a default of 50 and a maximum of 100). Responses include `X-Total-Count`, `X-Page`, and `X-Page-Size`.
+- The production Compose stack includes Redis so API replicas share rate-limit counters instead of enforcing limits independently per process.
+- Database indexes cover organizer dashboards, public poll discovery, participation, ballot totals, and audit lookups. Apply migrations before horizontally scaling API replicas.
+- The API limits JSON bodies to 32 KB and adds HTTP request, header, and keep-alive timeouts. `/api/health` remains suitable for container health checks and load-balancer probes.
+
 ---
 
 ## 🔧 Available Scripts

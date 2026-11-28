@@ -4,6 +4,17 @@
 # Usage: docker compose -f docker/docker-compose.dev.yml up --build
 
 services:
+  redis:
+    image: redis:7-alpine
+    container_name: pollwave-redis-dev
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   # ── PostgreSQL Database ──
   postgres:
     image: postgres:16-alpine
@@ -33,6 +44,7 @@ services:
       DATABASE_URL: postgresql://pollwave:pollwave_dev@postgres:5432/pollwave_dev
       JWT_SECRET: dev-secret-key-not-for-production
       ORGANIZER_SIGNUP_CODE: ${ORGANIZER_SIGNUP_CODE:-pollwave-dev-organizer}
+      REDIS_URL: redis://redis:6379
       PORT: 5000
       CLIENT_URL: http://localhost:5173
       NODE_ENV: development
@@ -43,6 +55,8 @@ services:
       - ../backend/prisma:/app/prisma
     depends_on:
       postgres:
+        condition: service_healthy
+      redis:
         condition: service_healthy
 
   # ── Frontend (Dev — Vite dev server) ──

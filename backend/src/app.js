@@ -4,18 +4,28 @@ import { performance } from 'node:perf_hooks';
 import cors from 'cors';
 import helmet from 'helmet';
 import compression from 'compression';
+import rateLimit from 'express-rate-limit';
 import { prisma } from './database.js';
 import authRoutes from './routes/auth.js';
 import pollRoutes from './routes/polls.js';
 import voteRoutes from './routes/votes.js';
 import { logger } from './utils/logger.js';
+import { getRateLimitStore } from './utils/rateLimitStore.js';
 
 const app = express();
 
 // Required for correct client IPs behind the reverse proxy (affects rate limiting).
 app.set('trust proxy', 1);
+const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
+  .split(',')
+  .map(origin => origin.trim())
+  .filter(Boolean);
+
 app.use(cors({
-  origin: process.env.CLIENT_URL || 'http://localhost:5173',
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+    return callback(new Error('Origin is not allowed by CORS.'));
+  },
   credentials: true
 }));
 app.use(helmet({
@@ -35,6 +45,14 @@ app.use(helmet({
   referrerPolicy: { policy: 'strict-origin-when-cross-origin' }
 }));
 app.use(compression());
+app.use(rateLimit({
+  windowMs: 60 * 1000,
+  limit: 300,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  store: getRateLimitStore(),
+  message: { error: 'Too many requests. Please try again later.' }
+}));
 app.use((req, res, next) => {
   const requestId = randomUUID();
   const startedAt = performance.now();
@@ -51,7 +69,7 @@ app.use((req, res, next) => {
   });
   next();
 });
-app.use(express.json());
+app.use(express.json({ limit: '32kb' }));
 
 app.use('/api/auth', authRoutes);
 app.use('/api/polls', pollRoutes);
