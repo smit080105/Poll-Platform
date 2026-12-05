@@ -146,22 +146,26 @@ function Register() {
           <div className="form-group">
             <label className="form-label">I want to</label>
             <div className="role-selector">
-              <div
+              <button
+                type="button"
                 className={`role-option ${role === 'ORGANIZER' ? 'selected' : ''}`}
                 onClick={() => setRole('ORGANIZER')}
+                aria-pressed={role === 'ORGANIZER'}
               >
                 <div className="role-option-icon"><ClipboardList size={18} strokeWidth={2} /></div>
                 <div className="role-option-title">Create Polls</div>
                 <div className="role-option-desc">Organizer account</div>
-              </div>
-              <div
+              </button>
+              <button
+                type="button"
                 className={`role-option ${role === 'PARTICIPANT' ? 'selected' : ''}`}
                 onClick={() => setRole('PARTICIPANT')}
+                aria-pressed={role === 'PARTICIPANT'}
               >
                 <div className="role-option-icon"><Vote size={18} strokeWidth={2} /></div>
                 <div className="role-option-title">Vote in Polls</div>
                 <div className="role-option-desc">Participant account</div>
-              </div>
+              </button>
             </div>
           </div>
 

@@ -85,4 +85,27 @@ app.get('/api/health', async (req, res) => {
   }
 });
 
+app.use('/api', (req, res) => {
+  res.status(404).json({
+    error: 'The requested API endpoint was not found.',
+    requestId: req.id
+  });
+});
+
+app.use((error, req, res, next) => {
+  if (res.headersSent) {
+    next(error);
+    return;
+  }
+
+  const statusCode = error.statusCode || error.status || 500;
+  req.log?.error({ err: error, statusCode }, 'Unhandled application error');
+  res.status(statusCode).json({
+    error: statusCode >= 500
+      ? 'An unexpected server error occurred.'
+      : error.message || 'Request could not be completed.',
+    requestId: req.id
+  });
+});
+
 export default app;

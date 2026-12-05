@@ -50,3 +50,17 @@ describe('Health check', () => {
     );
   });
 });
+
+describe('API routing', () => {
+  it('returns a JSON 404 with a request ID', async () => {
+    const res = await request(app).get('/api/does-not-exist');
+
+    expect(res.statusCode).toBe(404);
+    expect(res.body).toMatchObject({
+      error: 'The requested API endpoint was not found.'
+    });
+    expect(res.body.requestId).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+    );
+  });
+});

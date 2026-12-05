@@ -61,7 +61,6 @@ function App() {
           } />
 
           {/* Fallback */}
-          {/* Fallback */}
           <Route path="*" element={<NotFound />} />
           </Routes>
       </main>

@@ -104,6 +104,27 @@ button {
   outline: none;
 }
 
+:focus-visible {
+  outline: 3px solid var(--accent-gradient);
+  outline-offset: 3px;
+}
+
+.not-found-page {
+  min-height: calc(100vh - 68px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  text-align: center;
+  padding: 24px;
+}
+
+.not-found-page p {
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+
 input, select, textarea {
   font-family: inherit;
   outline: none;
@@ -525,6 +546,7 @@ textarea.form-input {
   cursor: pointer;
   transition: all var(--transition-fast);
   text-align: center;
+  color: var(--text-primary);
 }
 
 .role-option:hover {

@@ -31,18 +31,34 @@ function PollCard({ poll, onDelete, onPublish }) {
     });
   };
 
-  const copyLink = (e) => {
+  const copyLink = async (e) => {
     e.stopPropagation();
     const link = `${window.location.origin}/poll/${poll.shortId}`;
-    navigator.clipboard.writeText(link);
-    setIsCopied(true);
-    setTimeout(() => setIsCopied(false), 2000);
+    try {
+      await navigator.clipboard.writeText(link);
+      setIsCopied(true);
+      setTimeout(() => setIsCopied(false), 2000);
+    } catch {
+      window.prompt('Copy this poll link:', link);
+    }
   };
 
   const totalVotes = poll._count?.ballots;
 
   return (
-    <div className="poll-card glass-card" onClick={() => navigate(`/results/${poll.id}`)}>
+    <article
+      className="poll-card glass-card"
+      role="link"
+      tabIndex={0}
+      aria-label={`View results for ${poll.title}`}
+      onClick={() => navigate(`/results/${poll.id}`)}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          navigate(`/results/${poll.id}`);
+        }
+      }}
+    >
       <div className="poll-card-header">
         <h3 className="poll-card-title">{poll.title}</h3>
         <div className="poll-card-badges">
@@ -119,7 +135,7 @@ function PollCard({ poll, onDelete, onPublish }) {
           <Trash2 size={14} />
         </button>
       </div>
-    </div>
+    </article>
   );
 }
 
