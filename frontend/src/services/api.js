@@ -5,36 +5,52 @@ const api = axios.create({
     ? `${import.meta.env.VITE_API_URL.replace(/\/$/, '')}/api`
     : '/api',
   timeout: 15000,
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json'
   }
 });
+let accessToken = null;
+let refreshPromise = null;
 
-// Attach JWT token to every request
+export const setAccessToken = (token) => {
+  accessToken = token;
+};
+
+export const clearAccessToken = () => {
+  accessToken = null;
+};
+
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('pollwave_token');
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
+  if (accessToken) {
+    config.headers.Authorization = `Bearer ${accessToken}`;
   }
   return config;
 });
 
-// Handle 401 responses (expired/invalid token)
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
-      const hadToken = Boolean(localStorage.getItem('pollwave_token'));
-      localStorage.removeItem('pollwave_token');
-      localStorage.removeItem('pollwave_user');
-      if (hadToken && !['/login', '/register', '/'].includes(window.location.pathname)) {
-        const returnTo = window.location.pathname.startsWith('/poll/')
-          ? `?returnTo=${encodeURIComponent(window.location.pathname)}`
-          : '';
-        window.location.href = `/login${returnTo}`;
-      }
+    const config = error.config;
+    if (error.response?.status !== 401 || config?.url === '/auth/refresh' || config?._retry) {
+      if (error.response?.status === 401) clearAccessToken();
+      return Promise.reject(error);
     }
-    return Promise.reject(error);
+
+    config._retry = true;
+    refreshPromise ||= api.post('/auth/refresh').then((response) => {
+      setAccessToken(response.data.token);
+      return response.data.token;
+    }).finally(() => {
+      refreshPromise = null;
+    });
+
+    return refreshPromise
+      .then((token) => {
+        config.headers.Authorization = `Bearer ${token}`;
+        return api(config);
+      })
+      .catch(() => Promise.reject(error));
   }
 );
 

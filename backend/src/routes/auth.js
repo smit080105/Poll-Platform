@@ -8,6 +8,7 @@ import { validateEmail } from '../utils/validators.js';
 import { signJwt } from '../utils/jwt.js';
 import { logError } from '../utils/logger.js';
 import { getRateLimitStore } from '../utils/rateLimitStore.js';
+import { createRefreshSession, readRefreshToken, hashRefreshToken, setRefreshCookie, clearRefreshCookie } from '../utils/refreshSession.js';
 
 const router = Router();
 
@@ -116,8 +117,10 @@ router.post('/register', registrationLimiter, async (req, res) => {
 
     const token = signJwt(
       { id: user.id, email: user.email, role: user.role },
-      { expiresIn: '24h' }
+      { expiresIn: '15m' }
     );
+    const refreshToken = await createRefreshSession(user.id);
+    setRefreshCookie(res, refreshToken);
 
     res.status(201).json({
       token,
@@ -185,8 +188,10 @@ router.post('/login', loginLimiter, async (req, res) => {
 
     const token = signJwt(
       { id: user.id, email: user.email, role: user.role },
-      { expiresIn: '24h' }
+      { expiresIn: '15m' }
     );
+    const refreshToken = await createRefreshSession(user.id);
+    setRefreshCookie(res, refreshToken);
 
     res.json({
       token,
@@ -196,6 +201,59 @@ router.post('/login', loginLimiter, async (req, res) => {
     logError(req, error, 'Login request failed');
     res.status(500).json({ error: 'Internal server error.' });
   }
+});
+
+// Issue a new access token from a refresh cookie and rotate the refresh token
+router.post('/refresh', async (req, res) => {
+  try {
+    const refreshToken = readRefreshToken(req);
+    if (!refreshToken) {
+      return res.status(401).json({ error: 'Refresh session not found.' });
+    }
+
+    const session = await prisma.refreshSession.findUnique({
+      where: { tokenHash: hashRefreshToken(refreshToken) },
+      include: { user: true }
+    });
+    if (!session || session.revokedAt || session.expiresAt <= new Date()) {
+      clearRefreshCookie(res);
+      return res.status(401).json({ error: 'Refresh session is invalid or expired.' });
+    }
+
+    await prisma.refreshSession.delete({ where: { id: session.id } });
+    const nextRefreshToken = await createRefreshSession(session.userId);
+    setRefreshCookie(res, nextRefreshToken);
+
+    const token = signJwt(
+      { id: session.user.id, email: session.user.email, role: session.user.role },
+      { expiresIn: '15m' }
+    );
+    res.json({
+      token,
+      user: {
+        id: session.user.id,
+        email: session.user.email,
+        name: session.user.name,
+        role: session.user.role
+      }
+    });
+  } catch (error) {
+    logError(req, error, 'Refresh session request failed');
+    res.status(500).json({ error: 'Internal server error.' });
+  }
+});
+
+// Revoke the current refresh session
+router.post('/logout', async (req, res) => {
+  const refreshToken = readRefreshToken(req);
+  if (refreshToken) {
+    await prisma.refreshSession.updateMany({
+      where: { tokenHash: hashRefreshToken(refreshToken), revokedAt: null },
+      data: { revokedAt: new Date() }
+    });
+  }
+  clearRefreshCookie(res);
+  res.status(204).end();
 });
 
 // Get current user

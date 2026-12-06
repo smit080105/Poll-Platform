@@ -42,6 +42,10 @@ jobs:
         working-directory: ./frontend
         run: npm ci
 
+      - name: Run frontend unit tests
+        working-directory: ./frontend
+        run: npm test
+
       - name: Audit frontend dependencies
         working-directory: ./frontend
         run: npm audit
@@ -154,3 +158,17 @@ jobs:
 
       - name: Build backend image
         run: docker build -f docker/Dockerfile.backend -t pollwave-backend:test .
+
+      - name: Scan frontend image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: pollwave-frontend:test
+          format: table
+          exit-code: 0
+
+      - name: Scan backend image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: pollwave-backend:test
+          format: table
+          exit-code: 0

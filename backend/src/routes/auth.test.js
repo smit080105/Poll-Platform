@@ -5,9 +5,21 @@ import request from 'supertest';
 const findUnique = jest.fn();
 const create = jest.fn();
 const update = jest.fn();
+const refreshCreate = jest.fn();
+const refreshFindUnique = jest.fn();
+const refreshDelete = jest.fn();
+const refreshUpdateMany = jest.fn();
 
 jest.unstable_mockModule('../database.js', () => ({
-  prisma: { user: { findUnique, create, update } }
+  prisma: {
+    user: { findUnique, create, update },
+    refreshSession: {
+      create: refreshCreate,
+      findUnique: refreshFindUnique,
+      delete: refreshDelete,
+      updateMany: refreshUpdateMany
+    }
+  }
 }));
 
 const { default: authRoutes, loginLimiter, registrationLimiter } = await import('./auth.js');
@@ -24,6 +36,11 @@ describe('authentication request validation', () => {
     findUnique.mockClear();
     create.mockClear();
     update.mockClear();
+    refreshCreate.mockReset();
+    refreshFindUnique.mockReset();
+    refreshDelete.mockReset();
+    refreshUpdateMany.mockReset();
+    refreshCreate.mockResolvedValue({ id: 'refresh-session-id' });
     loginLimiter.resetKey('127.0.0.1');
     registrationLimiter.resetKey('127.0.0.1');
   });

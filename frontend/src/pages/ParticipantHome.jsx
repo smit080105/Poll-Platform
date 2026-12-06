@@ -91,7 +91,15 @@ function ParticipantHome() {
             <div
               key={poll.id}
               className="poll-card glass-card"
+              role="link"
+              tabIndex={0}
               onClick={() => navigate(`/poll/${poll.shortId}`)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  navigate(`/poll/${poll.shortId}`);
+                }
+              }}
             >
               <div className="poll-card-header">
                 <h3 className="poll-card-title">{poll.title}</h3>

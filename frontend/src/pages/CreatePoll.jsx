@@ -1,10 +1,11 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import api from '../services/api.js';
 import { PlusCircle, Trash2, ArrowLeft, AlertCircle, Send } from 'lucide-react';
 
 function CreatePoll() {
   const navigate = useNavigate();
+  const { pollId } = useParams();
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -17,6 +18,27 @@ function CreatePoll() {
   const [isPublic, setIsPublic] = useState(true);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!pollId) return;
+    let cancelled = false;
+    api.get(`/polls/${pollId}`).then(res => {
+      if (cancelled) return;
+      const poll = res.data;
+      setTitle(poll.title);
+      setDescription(poll.description || '');
+      setType(poll.type);
+      setOptions(poll.options.map(option => option.text));
+      setStartDate(new Date(poll.startDate).toISOString().slice(0, 16));
+      setEndDate(new Date(poll.endDate).toISOString().slice(0, 16));
+      setMaxVotes(poll.maxVotes ?? '');
+      setMinimumVotes(poll.minimumVotes ?? '');
+      setIsPublic(poll.isPublic);
+    }).catch(() => {
+      if (!cancelled) setError('Failed to load this draft.');
+    });
+    return () => { cancelled = true; };
+  }, [pollId]);
 
   const addOption = () => {
     if (options.length >= 10) return;
@@ -76,7 +98,8 @@ function CreatePoll() {
         isPublic
       };
 
-      await api.post('/polls', pollData);
+      if (pollId) await api.put(`/polls/${pollId}`, pollData);
+      else await api.post('/polls', pollData);
       navigate('/dashboard');
     } catch (err) {
       const errData = err.response?.data;
@@ -113,7 +136,7 @@ function CreatePoll() {
         <ArrowLeft size={18} /> Back to Dashboard
       </button>
 
-      <h1>Create New Poll</h1>
+      <h1>{pollId ? 'Edit Draft Poll' : 'Create New Poll'}</h1>
 
       {error && (
         <div className="alert alert-error" style={{ marginBottom: '20px' }}>
