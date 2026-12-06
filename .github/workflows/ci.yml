@@ -160,14 +160,14 @@ jobs:
         run: docker build -f docker/Dockerfile.backend -t pollwave-backend:test .
 
       - name: Scan frontend image
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: pollwave-frontend:test
           format: table
           exit-code: 0
 
       - name: Scan backend image
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: pollwave-backend:test
           format: table
