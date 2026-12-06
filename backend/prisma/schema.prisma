@@ -33,6 +33,19 @@ model User {
   polls          Poll[]          @relation("CreatedPolls")
   participations Participation[]
   auditLogs      AuditLog[]
+  refreshSessions RefreshSession[]
+}
+
+model RefreshSession {
+  id        String   @id @default(uuid())
+  tokenHash String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([userId, expiresAt])
 }
 
 model AuditLog {

@@ -351,6 +351,53 @@ router.post('/:id/publish', authenticate, roleGuard('ORGANIZER'), async (req, re
   }
 });
 
+// Duplicate a poll as a new draft
+router.post('/:id/duplicate', authenticate, roleGuard('ORGANIZER'), async (req, res) => {
+  try {
+    const poll = await prisma.poll.findUnique({
+      where: { id: req.params.id },
+      include: { options: true }
+    });
+    if (!poll) return res.status(404).json({ error: 'Poll not found.' });
+    if (poll.organizerId !== req.user.id) return res.status(403).json({ error: 'Not authorized.' });
+
+    let shortId = generateShortId();
+    while (await prisma.poll.findUnique({ where: { shortId } })) {
+      shortId = generateShortId();
+    }
+
+    const now = Date.now();
+    const duration = new Date(poll.endDate).getTime() - new Date(poll.startDate).getTime();
+    const duplicated = await prisma.poll.create({
+      data: {
+        shortId,
+        title: `${poll.title} (Copy)`.slice(0, 200),
+        description: poll.description,
+        type: poll.type,
+        startDate: new Date(now + 5 * 60 * 1000),
+        endDate: new Date(now + 5 * 60 * 1000 + Math.max(duration, 60 * 60 * 1000)),
+        maxVotes: poll.maxVotes,
+        minimumVotes: poll.minimumVotes,
+        isPublic: poll.isPublic,
+        status: 'DRAFT',
+        organizerId: req.user.id,
+        options: { create: poll.options.map(option => ({ text: option.text })) }
+      },
+      include: { options: true }
+    });
+    await recordAuditLog(req, {
+      action: 'POLL_DUPLICATED',
+      targetType: 'POLL',
+      targetId: duplicated.id,
+      metadata: { sourcePollId: poll.id }
+    });
+    res.status(201).json(duplicated);
+  } catch (error) {
+    logError(req, error, 'Duplicate poll request failed');
+    res.status(500).json({ error: 'Internal server error.' });
+  }
+});
+
 // Delete poll (Organizer only)
 router.delete('/:id', authenticate, roleGuard('ORGANIZER'), async (req, res) => {
   try {

@@ -85,6 +85,22 @@ app.get('/api/health', async (req, res) => {
   }
 });
 
+app.get('/api/metrics', (req, res) => {
+  const memory = process.memoryUsage();
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({
+    uptimeSeconds: Math.round(process.uptime()),
+    pid: process.pid,
+    node: process.version,
+    memory: {
+      rssBytes: memory.rss,
+      heapUsedBytes: memory.heapUsed,
+      heapTotalBytes: memory.heapTotal
+    },
+    timestamp: new Date().toISOString()
+  });
+});
+
 app.use('/api', (req, res) => {
   res.status(404).json({
     error: 'The requested API endpoint was not found.',

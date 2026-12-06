@@ -47,6 +47,11 @@ function App() {
               <CreatePoll />
             </ProtectedRoute>
           } />
+          <Route path="/polls/:pollId/edit" element={
+            <ProtectedRoute roles={['ORGANIZER']}>
+              <CreatePoll />
+            </ProtectedRoute>
+          } />
           <Route path="/results/:pollId" element={
             <ProtectedRoute roles={['ORGANIZER']}>
               <PollResults />

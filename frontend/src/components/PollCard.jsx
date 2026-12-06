@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Clock, Users, Copy, Check, ExternalLink, BarChart2, Trash2, ShieldCheck, CalendarDays } from 'lucide-react';
+import { Clock, Users, Copy, Check, ExternalLink, BarChart2, Trash2, ShieldCheck, CalendarDays, Pencil, Files } from 'lucide-react';
 
-function PollCard({ poll, onDelete, onPublish }) {
+function PollCard({ poll, onDelete, onPublish, onDuplicate }) {
   const navigate = useNavigate();
   const [isCopied, setIsCopied] = useState(false);
 
@@ -90,13 +90,29 @@ function PollCard({ poll, onDelete, onPublish }) {
 
       <div className="poll-card-actions">
         {poll.status === 'DRAFT' && (
-          <button
-            className="btn btn-success btn-sm"
-            onClick={(e) => { e.stopPropagation(); onPublish?.(poll.id); }}
-          >
-            Publish
-          </button>
+          <>
+            <button
+              className="btn btn-success btn-sm"
+              onClick={(e) => { e.stopPropagation(); onPublish?.(poll.id); }}
+            >
+              Publish
+            </button>
+            <button
+              className="btn btn-secondary btn-sm"
+              onClick={(e) => { e.stopPropagation(); navigate(`/polls/${poll.id}/edit`); }}
+              title="Edit draft"
+            >
+              <Pencil size={14} /> Edit
+            </button>
+          </>
         )}
+        <button
+          className="btn btn-secondary btn-sm"
+          onClick={(e) => { e.stopPropagation(); onDuplicate?.(poll.id); }}
+          title="Duplicate poll"
+        >
+          <Files size={14} /> Duplicate
+        </button>
         <button
           className="btn btn-secondary btn-sm"
           onClick={copyLink}

@@ -188,8 +188,8 @@ function PollView() {
 
         {showConfirm && (
           <div className="modal-overlay" onClick={() => setShowConfirm(false)}>
-            <div className="modal-box" onClick={(e) => e.stopPropagation()}>
-              <h3>Confirm your vote</h3>
+            <div className="modal-box" role="alertdialog" aria-modal="true" aria-labelledby="vote-confirm-title" onClick={(e) => e.stopPropagation()}>
+              <h3 id="vote-confirm-title">Confirm your vote</h3>
               <p>
                 You&apos;re voting for <strong>
                   {poll.options.find(o => o.id === selectedOption)?.text}

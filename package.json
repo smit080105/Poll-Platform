@@ -5,6 +5,7 @@
   "description": "PollWave — Private-by-Design Community Polls and Elections",
   "scripts": {
     "lint": "npm run lint:frontend && npm run lint:backend",
+    "test:frontend": "npm test --prefix frontend",
     "lint:frontend": "eslint frontend/src",
     "lint:backend": "eslint backend/src",
     "test": "npm run test:unit --prefix backend",

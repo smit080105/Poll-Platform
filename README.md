@@ -150,6 +150,10 @@ Certificates and renewal state are stored in Docker volumes `certbot_conf` and `
 
 The API uses signed bearer JWTs, not separate static API keys. The active `JWT_SECRET` signs new 24-hour tokens. To rotate it without interrupting existing sessions, generate a new secret, set `JWT_PREVIOUS_SECRETS` to the current secret, and replace `JWT_SECRET` with the new one. Restart the backend so new tokens use the new key; both keys will validate tokens during the overlap. After 24 hours, remove the old value from `JWT_PREVIOUS_SECRETS` and restart again. Keep secrets in the deployment environment or a secret manager, not in the repository. Production startup rejects signing keys shorter than 32 bytes.
 
+### Browser session security
+
+The API uses short-lived in-memory access tokens and revocable HTTP-only refresh cookies. Refresh sessions expire after seven days and are rotated whenever an access token is renewed. Logout revokes the current refresh session. Browser storage no longer contains authentication tokens.
+
 ### Database migrations and existing deployments
 
 Production startup applies checked-in Prisma migrations before starting the API. New databases are created by the initial migration and updated in order. Back up an existing database before upgrading.

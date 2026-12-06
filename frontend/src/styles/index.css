@@ -130,6 +130,18 @@ input, select, textarea {
   outline: none;
 }
 
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* ── Loading Screen ── */
 .loading-screen {
   display: flex;
@@ -1032,6 +1044,22 @@ textarea.form-input {
   gap: 8px;
 }
 
+.dashboard-toolbar {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) 180px 160px;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 20px;
+  color: var(--text-secondary);
+}
+
 .polls-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
@@ -1831,6 +1859,10 @@ input:focus-visible,
   .dashboard-header {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .dashboard-toolbar {
+    grid-template-columns: 1fr;
   }
 
   .polls-grid {
