@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from './context/AuthContext.jsx';
 import NotFound from './pages/NotFound.jsx';
@@ -14,6 +15,10 @@ import ParticipantHome from './pages/ParticipantHome.jsx';
 
 function App() {
   const { user, loading } = useAuth();
+
+  useEffect(() => {
+    document.title = 'PollWave — Community Polls';
+  }, []);
 
   if (loading) {
     return (

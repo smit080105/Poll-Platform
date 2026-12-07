@@ -246,6 +246,12 @@ input, select, textarea {
   font-weight: 600;
 }
 
+.nav-link-content {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .nav-user {
   display: flex;
   align-items: center;
@@ -352,6 +358,13 @@ input, select, textarea {
   position: relative;
   overflow: hidden;
   box-shadow: var(--shadow-sm);
+}
+
+.btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.58;
+  transform: none;
+  box-shadow: none;
 }
 
 .btn-primary {
@@ -1767,15 +1780,15 @@ input:focus-visible,
 }
 
 .alert-error {
-  background: #fff3f1;
-  border: 1px solid #f0d1cb;
-  color: var(--accent-danger);
+  background: rgba(232, 121, 131, 0.1);
+  border: 1px solid rgba(232, 121, 131, 0.28);
+  color: #f1a2a9;
 }
 
 .alert-success {
-  background: #edf6ef;
-  border: 1px solid #d5e7d8;
-  color: var(--accent-vote);
+  background: rgba(99, 200, 174, 0.1);
+  border: 1px solid rgba(99, 200, 174, 0.28);
+  color: #9adac7;
 }
 
 /* ── Animations ── */

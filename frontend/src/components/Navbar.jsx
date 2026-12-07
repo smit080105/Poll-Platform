@@ -12,27 +12,27 @@ function Navbar() {
   return (
     <nav className="navbar">
       <Link to="/" className="navbar-brand" aria-label="PollWave home">
-      <div className="brand-icon"><Logo size={18} /></div>
+        <div className="brand-icon" aria-hidden="true"><Logo size={18} /></div>
         <span>PollWave</span>
       </Link>
 
       <div className="navbar-nav">
         {!user && (
           <>
-            <Link to="/login" className={`nav-link ${isActive('/login')}`}>Log In</Link>
+            <Link to="/login" className={`nav-link ${isActive('/login')}`} aria-current={location.pathname === '/login' ? 'page' : undefined}>Log In</Link>
             <Link to="/register" className="btn btn-primary btn-sm">Get Started</Link>
           </>
         )}
 
         {user && user.role === 'ORGANIZER' && (
           <>
-            <Link to="/dashboard" className={`nav-link ${isActive('/dashboard')}`}>
-              <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <Link to="/dashboard" className={`nav-link ${isActive('/dashboard')}`} aria-current={location.pathname === '/dashboard' ? 'page' : undefined}>
+              <span className="nav-link-content">
                 <BarChart3 size={16} /> Dashboard
               </span>
             </Link>
-            <Link to="/create-poll" className={`nav-link ${isActive('/create-poll')}`}>
-              <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <Link to="/create-poll" className={`nav-link ${isActive('/create-poll')}`} aria-current={location.pathname === '/create-poll' ? 'page' : undefined}>
+              <span className="nav-link-content">
                 <PlusCircle size={16} /> Create Poll
               </span>
             </Link>
@@ -40,8 +40,8 @@ function Navbar() {
         )}
 
         {user && user.role === 'PARTICIPANT' && (
-          <Link to="/home" className={`nav-link ${isActive('/home')}`}>
-            <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+          <Link to="/home" className={`nav-link ${isActive('/home')}`} aria-current={location.pathname === '/home' ? 'page' : undefined}>
+            <span className="nav-link-content">
               <Home size={16} /> Browse Polls
             </span>
           </Link>
