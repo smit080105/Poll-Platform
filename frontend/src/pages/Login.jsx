@@ -52,7 +52,7 @@ function Login() {
         </div>
 
         {error && (
-          <div className="alert alert-error" style={{ marginBottom: '20px' }}>
+          <div className="alert alert-error" role="alert" style={{ marginBottom: '20px' }}>
             <AlertCircle size={16} /> {error}
           </div>
         )}

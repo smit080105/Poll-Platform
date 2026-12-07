@@ -11,14 +11,16 @@ function ParticipantHome() {
   const [polls, setPolls] = useState([]);
   const [loading, setLoading] = useState(true);
   const [pollCode, setPollCode] = useState('');
+  const [error, setError] = useState('');
 
   useEffect(() => {
     const fetchPolls = async () => {
       try {
         const res = await api.get('/polls/public');
         setPolls(res.data);
+        setError('');
       } catch {
-        console.error('Failed to load polls');
+        setError('Unable to load public polls. Please try again.');
       } finally {
         setLoading(false);
       }
@@ -73,6 +75,12 @@ function ParticipantHome() {
           <Search size={16} /> Join
         </button>
       </form>
+
+      {error && (
+        <div className="alert alert-error" role="alert">
+          {error}
+        </div>
+      )}
 
       {/* Public polls */}
       <h2 className="dashboard-section-title" style={{ marginTop: '16px' }}>

@@ -178,7 +178,7 @@ function Dashboard() {
         <div className="ledger-divider" />
         <div className="ledger-item">
           <span className="ledger-value">{totalVotes}</span>
-          <span className="ledger-label">Ballots revealed</span>
+          <span className="ledger-label">Recorded ballots</span>
         </div>
         <div className="ledger-divider" />
         <div className="ledger-item">
@@ -197,11 +197,31 @@ function Dashboard() {
       {visiblePolls.length === 0 ? (
         <div className="empty-state">
           <div className="empty-state-icon"><BarChart3 size={40} strokeWidth={1.5} /></div>
-          <h3>No polls yet</h3>
-          <p>Create a poll and collect private ballots from your community.</p>
-          <Link to="/create-poll" className="btn btn-primary" style={{ marginTop: '16px' }}>
-            <PlusCircle size={18} /> Create Your First Poll
-          </Link>
+          {polls.length === 0 ? (
+            <>
+              <h3>No polls yet</h3>
+              <p>Create a poll and collect private ballots from your community.</p>
+              <Link to="/create-poll" className="btn btn-primary" style={{ marginTop: '16px' }}>
+                <PlusCircle size={18} /> Create Your First Poll
+              </Link>
+            </>
+          ) : (
+            <>
+              <h3>No matching polls</h3>
+              <p>Try a different search term or clear the active status filter.</p>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                style={{ marginTop: '16px' }}
+                onClick={() => {
+                  setSearch('');
+                  setStatusFilter('ALL');
+                }}
+              >
+                Clear filters
+              </button>
+            </>
+          )}
         </div>
       ) : (
         <>
