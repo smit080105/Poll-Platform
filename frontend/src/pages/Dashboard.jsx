@@ -37,6 +37,18 @@ function Dashboard() {
     fetchPolls();
   }, [fetchPolls]);
 
+  useEffect(() => {
+    if (!confirmDeleteId && !confirmPublishId) return;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setConfirmDeleteId(null);
+        setConfirmPublishId(null);
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [confirmDeleteId, confirmPublishId]);
+
   const requestDelete = (pollId) => {
     setConfirmDeleteId(pollId);
   };

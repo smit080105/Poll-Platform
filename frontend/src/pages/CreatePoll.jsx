@@ -18,10 +18,18 @@ function CreatePoll() {
   const [isPublic, setIsPublic] = useState(true);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [loadingDraft, setLoadingDraft] = useState(Boolean(pollId));
+
+  const toLocalDateTime = (date) => {
+    const value = new Date(date);
+    const offset = value.getTimezoneOffset();
+    return new Date(value.getTime() - offset * 60000).toISOString().slice(0, 16);
+  };
 
   useEffect(() => {
     if (!pollId) return;
     let cancelled = false;
+    setLoadingDraft(true);
     api.get(`/polls/${pollId}`).then(res => {
       if (cancelled) return;
       const poll = res.data;
@@ -29,13 +37,15 @@ function CreatePoll() {
       setDescription(poll.description || '');
       setType(poll.type);
       setOptions(poll.options.map(option => option.text));
-      setStartDate(new Date(poll.startDate).toISOString().slice(0, 16));
-      setEndDate(new Date(poll.endDate).toISOString().slice(0, 16));
+      setStartDate(toLocalDateTime(poll.startDate));
+      setEndDate(toLocalDateTime(poll.endDate));
       setMaxVotes(poll.maxVotes ?? '');
       setMinimumVotes(poll.minimumVotes ?? '');
       setIsPublic(poll.isPublic);
     }).catch(() => {
       if (!cancelled) setError('Failed to load this draft.');
+    }).finally(() => {
+      if (!cancelled) setLoadingDraft(false);
     });
     return () => { cancelled = true; };
   }, [pollId]);
@@ -137,6 +147,7 @@ function CreatePoll() {
       </button>
 
       <h1>{pollId ? 'Edit Draft Poll' : 'Create New Poll'}</h1>
+      {loadingDraft && <p className="form-hint" role="status">Loading draft...</p>}
 
       {error && (
         <div className="alert alert-error" style={{ marginBottom: '20px' }}>
@@ -311,7 +322,7 @@ function CreatePoll() {
               <div className="loading-spinner" style={{ width: 20, height: 20 }} />
             ) : (
               <>
-                <Send size={18} /> Create Poll
+                <Send size={18} /> {pollId ? 'Save Changes' : 'Create Poll'}
               </>
             )}
           </button>
