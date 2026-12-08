@@ -40,12 +40,16 @@ function PollResults() {
     fetchData();
   }, [pollId]);
 
-  const copyLink = () => {
+  const copyLink = async () => {
     if (!poll) return;
     const link = `${window.location.origin}/poll/${poll.shortId}`;
-    navigator.clipboard.writeText(link);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      window.prompt('Copy this poll link:', link);
+    }
   };
 
   const exportResults = () => {

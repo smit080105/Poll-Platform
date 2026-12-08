@@ -1342,10 +1342,13 @@ textarea.form-input {
   display: flex;
   align-items: center;
   gap: 14px;
+  width: 100%;
   padding: 16px 20px;
   background: var(--bg-input);
   border: 2px solid var(--border-glass);
   border-radius: var(--radius-md);
+  color: var(--text-primary);
+  text-align: left;
   cursor: pointer;
   transition: all var(--transition-fast);
   position: relative;
@@ -1355,6 +1358,11 @@ textarea.form-input {
 .vote-option:hover {
   border-color: var(--border-glass-hover);
   background: var(--bg-card-hover);
+}
+
+.vote-option:disabled {
+  opacity: 1;
+  cursor: default;
 }
 
 .vote-option.selected {

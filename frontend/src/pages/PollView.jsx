@@ -20,6 +20,7 @@ function PollView() {
   const [timeLeft, setTimeLeft] = useState('');
   const [showConfirm, setShowConfirm] = useState(false);
   const refreshedClosedPollId = useRef(null);
+  const confirmButtonRef = useRef(null);
 
   // Fetch poll data
   const fetchPoll = useCallback(async () => {
@@ -49,6 +50,16 @@ function PollView() {
   useEffect(() => {
     fetchPoll();
   }, [fetchPoll]);
+
+  useEffect(() => {
+    if (!showConfirm) return;
+    confirmButtonRef.current?.focus();
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setShowConfirm(false);
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [showConfirm]);
 
   const formatDuration = (ms) => {
     const days = Math.floor(ms / (1000 * 60 * 60 * 24));
@@ -181,7 +192,12 @@ function PollView() {
           <div className="alert alert-error" style={{ marginBottom: '24px' }}>
             <LogIn size={16} />
             <span>
-              <Link to="/login" style={{ color: 'var(--accent-gradient)', fontWeight: 600 }}>Sign in</Link> to vote in this poll
+              <Link
+                to={`/login?returnTo=${encodeURIComponent(window.location.pathname)}`}
+                style={{ color: 'var(--accent-gradient)', fontWeight: 600 }}
+              >
+                Sign in
+              </Link> to vote in this poll
             </span>
           </div>
         )}
@@ -199,7 +215,7 @@ function PollView() {
                 <button className="btn btn-secondary" onClick={() => setShowConfirm(false)}>
                   Cancel
                 </button>
-                <button className="btn btn-success" onClick={confirmVote}>
+                <button ref={confirmButtonRef} className="btn btn-success" onClick={confirmVote}>
                   Confirm vote
                 </button>
               </div>
@@ -240,9 +256,12 @@ function PollView() {
             const percentage = totalVotes > 0 ? Math.round((votes / totalVotes) * 100) : 0;
             const isSelected = selectedOption === option.id;
             return (
-              <div
+              <button
+                type="button"
                 key={option.id}
                 className={`vote-option ${isSelected ? 'selected' : ''} ${hasVoted ? 'voted' : ''}`}
+                disabled={!canVote}
+                aria-pressed={isSelected}
                 onClick={() => {
                   if (canVote) setSelectedOption(option.id);
                 }}
@@ -255,7 +274,7 @@ function PollView() {
                 {status === 'ended' && (
                   <div className="vote-bar" style={{ width: `${percentage}%` }} />
                 )}
-              </div>
+              </button>
             );
           })}
         </div>
