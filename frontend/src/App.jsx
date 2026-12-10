@@ -12,6 +12,7 @@ import CreatePoll from './pages/CreatePoll.jsx';
 import PollView from './pages/PollView.jsx';
 import PollResults from './pages/PollResults.jsx';
 import ParticipantHome from './pages/ParticipantHome.jsx';
+import { ForgotPassword, ResetPassword, VerifyEmail } from './pages/AccountRecovery.jsx';
 
 function App() {
   const { user, loading } = useAuth();
@@ -39,6 +40,9 @@ function App() {
           <Route path="/" element={user ? <Navigate to={user.role === 'ORGANIZER' ? '/dashboard' : '/home'} /> : <Landing />} />
           <Route path="/login" element={user ? <Navigate to={user.role === 'ORGANIZER' ? '/dashboard' : '/home'} /> : <Login />} />
           <Route path="/register" element={user ? <Navigate to={user.role === 'ORGANIZER' ? '/dashboard' : '/home'} /> : <Register />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/verify-email" element={<VerifyEmail />} />
           <Route path="/poll/:shortId" element={<PollView />} />
 
           {/* Organizer routes */}

@@ -27,6 +27,11 @@ model User {
   password       String
   name           String
   role           UserRole        @default(PARTICIPANT)
+  emailVerifiedAt DateTime?
+  emailVerificationTokenHash String? @unique
+  emailVerificationExpiresAt DateTime?
+  passwordResetTokenHash String? @unique
+  passwordResetExpiresAt DateTime?
   failedLoginAttempts Int        @default(0)
   lockedUntil    DateTime?
   createdAt      DateTime        @default(now())

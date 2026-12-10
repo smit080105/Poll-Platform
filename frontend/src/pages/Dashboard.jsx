@@ -19,19 +19,27 @@ function Dashboard() {
   const [sort, setSort] = useState('NEWEST');
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [totalPolls, setTotalPolls] = useState(0);
+  const [totalVotes, setTotalVotes] = useState(0);
+  const [activePolls, setActivePolls] = useState(0);
 
   const fetchPolls = useCallback(async () => {
     try {
-      const res = await api.get('/polls', { params: { page, limit: 12 } });
+      const res = await api.get('/polls', {
+        params: { page, limit: 12, search, status: statusFilter, sort }
+      });
       setPolls(res.data);
       const total = Number(res.headers['x-total-count'] || res.data.length);
       setTotalPages(Math.max(1, Math.ceil(total / 12)));
+      setTotalPolls(Number(res.headers['x-polls-count'] || res.data.length));
+      setTotalVotes(Number(res.headers['x-total-votes'] || 0));
+      setActivePolls(Number(res.headers['x-active-polls'] || 0));
     } catch {
       setError('Failed to load polls.');
     } finally {
       setLoading(false);
     }
-  }, [page]);
+  }, [page, search, statusFilter, sort]);
 
   useEffect(() => {
     fetchPolls();
@@ -90,38 +98,11 @@ function Dashboard() {
     }
   };
 
-  // Calculate stats
-  const totalVotes = polls.reduce((sum, p) => sum + (p._count?.ballots || 0), 0);
-  const activePolls = polls.filter(p => {
-    if (p.status !== 'ACTIVE') return false;
-    const now = new Date();
-    return now >= new Date(p.startDate) && now <= new Date(p.endDate);
-  }).length;
+  useEffect(() => {
+    setPage(1);
+  }, [search, statusFilter, sort]);
 
-  const visiblePolls = polls
-    .filter(poll => {
-      const matchesSearch = `${poll.title} ${poll.description || ''}`
-        .toLowerCase()
-        .includes(search.toLowerCase());
-      if (!matchesSearch) return false;
-      if (statusFilter === 'ALL') return true;
-      const now = new Date();
-      if (statusFilter === 'ACTIVE') {
-        return poll.status === 'ACTIVE' && now >= new Date(poll.startDate) && now <= new Date(poll.endDate);
-      }
-      if (statusFilter === 'SCHEDULED') {
-        return poll.status === 'ACTIVE' && now < new Date(poll.startDate);
-      }
-      if (statusFilter === 'ENDED') {
-        return poll.status === 'ACTIVE' && now > new Date(poll.endDate);
-      }
-      return poll.status === statusFilter;
-    })
-    .sort((left, right) => {
-      if (sort === 'TITLE') return left.title.localeCompare(right.title);
-      if (sort === 'ENDING') return new Date(left.endDate) - new Date(right.endDate);
-      return new Date(right.createdAt) - new Date(left.createdAt);
-    });
+  const visiblePolls = polls;
 
   if (loading) return <LoadingSpinner text="Loading your polls..." />;
 
@@ -184,7 +165,7 @@ function Dashboard() {
       {/* Stats */}
       <div className="ledger-row">
         <div className="ledger-item">
-          <span className="ledger-value">{polls.length}</span>
+          <span className="ledger-value">{totalPolls}</span>
           <span className="ledger-label">Polls created</span>
         </div>
         <div className="ledger-divider" />

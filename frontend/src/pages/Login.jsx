@@ -113,6 +113,8 @@ function Login() {
         </form>
 
         <div className="auth-footer">
+          <Link to="/forgot-password">Forgot password?</Link>
+          <br />
           Don&apos;t have an account?{' '}
           <Link to="/register">Create one</Link>
         </div>
