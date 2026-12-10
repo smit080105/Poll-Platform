@@ -9,6 +9,7 @@ const refreshCreate = jest.fn();
 const refreshFindUnique = jest.fn();
 const refreshDelete = jest.fn();
 const refreshUpdateMany = jest.fn();
+const transaction = jest.fn((operations) => Promise.all(operations));
 
 jest.unstable_mockModule('../database.js', () => ({
   prisma: {
@@ -18,7 +19,8 @@ jest.unstable_mockModule('../database.js', () => ({
       findUnique: refreshFindUnique,
       delete: refreshDelete,
       updateMany: refreshUpdateMany
-    }
+    },
+    $transaction: transaction
   }
 }));
 
@@ -40,6 +42,7 @@ describe('authentication request validation', () => {
     refreshFindUnique.mockReset();
     refreshDelete.mockReset();
     refreshUpdateMany.mockReset();
+    transaction.mockClear();
     refreshCreate.mockResolvedValue({ id: 'refresh-session-id' });
     loginLimiter.resetKey('127.0.0.1');
     registrationLimiter.resetKey('127.0.0.1');
@@ -180,6 +183,46 @@ describe('authentication request validation', () => {
 
     expect(response.status).toBe(423);
     expect(response.body.error).toMatch(/locked/i);
+  });
+
+  it('returns a generic response for unknown account recovery emails', async () => {
+    findUnique.mockResolvedValue(null);
+
+    const response = await request(app)
+      .post('/api/auth/forgot-password')
+      .send({ email: 'unknown@example.com' });
+
+    expect(response.status).toBe(200);
+    expect(response.body.message).toMatch(/if an account exists/i);
+  });
+
+  it('rejects expired password reset links', async () => {
+    findUnique.mockResolvedValue({
+      id: 'participant-id',
+      passwordResetExpiresAt: new Date(Date.now() - 60_000)
+    });
+
+    const response = await request(app)
+      .post('/api/auth/reset-password')
+      .send({ token: 'expired-reset-token', password: 'correct-horse-battery' });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error).toMatch(/invalid or has expired/i);
+  });
+
+  it('verifies an email with a valid token', async () => {
+    findUnique.mockResolvedValue({
+      id: 'participant-id',
+      emailVerificationExpiresAt: new Date(Date.now() + 60_000)
+    });
+    update.mockResolvedValue({ id: 'participant-id' });
+
+    const response = await request(app)
+      .post('/api/auth/verify-email')
+      .send({ token: 'valid-verification-token' });
+
+    expect(response.status).toBe(200);
+    expect(response.body.message).toMatch(/verified/i);
   });
 
   it('rate-limits repeated registration attempts', async () => {

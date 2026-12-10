@@ -86,25 +86,74 @@ router.post('/', pollCreateLimiter, authenticate, roleGuard('ORGANIZER'), async 
 router.get('/', authenticate, roleGuard('ORGANIZER'), async (req, res) => {
   try {
     const { take, skip, limit, page } = getPagination(req);
+    const now = new Date();
+    const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
+    const statusFilter = typeof req.query.status === 'string'
+      ? req.query.status.trim().toUpperCase()
+      : 'ALL';
+    const sort = typeof req.query.sort === 'string'
+      ? req.query.sort.trim().toUpperCase()
+      : 'NEWEST';
+
     const where = { organizerId: req.user.id };
-    const [polls, total] = await Promise.all([
+    if (search) {
+      where.OR = [
+        { title: { contains: search, mode: 'insensitive' } },
+        { description: { contains: search, mode: 'insensitive' } }
+      ];
+    }
+
+    if (statusFilter === 'DRAFT') {
+      where.status = 'DRAFT';
+    } else if (statusFilter === 'SCHEDULED') {
+      where.status = 'ACTIVE';
+      where.startDate = { gt: now };
+    } else if (statusFilter === 'ACTIVE') {
+      where.status = 'ACTIVE';
+      where.startDate = { lte: now };
+      where.endDate = { gte: now };
+    } else if (statusFilter === 'ENDED') {
+      where.status = 'ACTIVE';
+      where.endDate = { lt: now };
+    }
+
+    const orderBy = sort === 'TITLE'
+      ? { title: 'asc' }
+      : sort === 'ENDING'
+        ? { endDate: 'asc' }
+        : { createdAt: 'desc' };
+
+    const baseWhere = { organizerId: req.user.id };
+    const [polls, total, totalPolls, activePolls, totalVotes] = await Promise.all([
       prisma.poll.findMany({
         where,
         include: {
           options: true,
           _count: { select: { ballots: true } }
         },
-        orderBy: { createdAt: 'desc' },
+        orderBy,
         take,
         skip
       }),
-      prisma.poll.count({ where })
+      prisma.poll.count({ where }),
+      prisma.poll.count({ where: baseWhere }),
+      prisma.poll.count({
+        where: {
+          ...baseWhere,
+          status: 'ACTIVE',
+          startDate: { lte: now },
+          endDate: { gte: now }
+        }
+      }),
+      prisma.ballot.count({ where: { poll: baseWhere } })
     ]);
 
-    const now = new Date();
     res.setHeader('X-Total-Count', total);
     res.setHeader('X-Page', page);
     res.setHeader('X-Page-Size', limit);
+    res.setHeader('X-Polls-Count', totalPolls);
+    res.setHeader('X-Active-Polls', activePolls);
+    res.setHeader('X-Total-Votes', totalVotes);
     res.json(polls.map((poll) => {
       if (poll.status === 'ACTIVE' && now <= new Date(poll.endDate)) {
         const { _count, ...pollWithoutCount } = poll;

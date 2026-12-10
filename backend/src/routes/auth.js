@@ -1,12 +1,12 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import rateLimit from 'express-rate-limit';
 import { prisma } from '../database.js';
 import { authenticate } from '../middleware/auth.js';
 import { validateEmail } from '../utils/validators.js';
 import { signJwt } from '../utils/jwt.js';
-import { logError } from '../utils/logger.js';
+import { logger, logError } from '../utils/logger.js';
 import { getRateLimitStore } from '../utils/rateLimitStore.js';
 import { createRefreshSession, readRefreshToken, hashRefreshToken, setRefreshCookie, clearRefreshCookie } from '../utils/refreshSession.js';
 
@@ -33,6 +33,14 @@ export const registrationLimiter = rateLimit({
 const normalizeEmail = (value = '') => value.trim().toLowerCase();
 const normalizeName = (value = '') => value.trim();
 const normalizeOrganizerCode = (value = '') => typeof value === 'string' ? value.trim() : '';
+const hashSecurityToken = (token) => createHash('sha256').update(token).digest('hex');
+const createSecurityToken = () => randomBytes(32).toString('base64url');
+const validateNewPassword = (password) => {
+  if (typeof password !== 'string') return 'Password is required.';
+  if (Array.from(password).length < 12) return 'Password must be at least 12 characters.';
+  if (Buffer.byteLength(password, 'utf8') > 72) return 'Password must not exceed 72 UTF-8 bytes.';
+  return null;
+};
 const matchesOrganizerCode = (providedCode, configuredCode) => {
   const normalizedProvidedCode = normalizeOrganizerCode(providedCode);
   const normalizedConfiguredCode = normalizeOrganizerCode(configuredCode);
@@ -105,15 +113,23 @@ router.post('/register', registrationLimiter, async (req, res) => {
     }
 
     const hashedPassword = await bcrypt.hash(password, 12);
+    const verificationToken = createSecurityToken();
 
     const user = await prisma.user.create({
       data: {
         email: cleanedEmail,
         password: hashedPassword,
         name: cleanedName,
-        role: userRole
+        role: userRole,
+        emailVerificationTokenHash: hashSecurityToken(verificationToken),
+        emailVerificationExpiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000)
       }
     });
+
+    if (process.env.NODE_ENV !== 'production') {
+      const appUrl = (process.env.CLIENT_URL || 'http://localhost:5173').split(',')[0].trim();
+      logger.info({ verificationUrl: `${appUrl}/verify-email?token=${verificationToken}` }, 'Email verification link created');
+    }
 
     const token = signJwt(
       { id: user.id, email: user.email, role: user.role },
@@ -199,6 +215,147 @@ router.post('/login', loginLimiter, async (req, res) => {
     });
   } catch (error) {
     logError(req, error, 'Login request failed');
+    res.status(500).json({ error: 'Internal server error.' });
+  }
+});
+
+// Send an account recovery link without revealing whether the email exists
+router.post('/forgot-password', async (req, res) => {
+  try {
+    const email = typeof req.body?.email === 'string'
+      ? normalizeEmail(req.body.email)
+      : '';
+
+    if (email) {
+      const user = await prisma.user.findUnique({ where: { email } });
+      if (user) {
+        const resetToken = createSecurityToken();
+        await prisma.user.update({
+          where: { id: user.id },
+          data: {
+            passwordResetTokenHash: hashSecurityToken(resetToken),
+            passwordResetExpiresAt: new Date(Date.now() + 60 * 60 * 1000)
+          }
+        });
+
+        if (process.env.NODE_ENV !== 'production') {
+          const appUrl = (process.env.CLIENT_URL || 'http://localhost:5173').split(',')[0].trim();
+          logger.info({ resetUrl: `${appUrl}/reset-password?token=${resetToken}` }, 'Password reset link created');
+        }
+      }
+    }
+
+    res.json({
+      message: 'If an account exists for that email, a password reset link has been sent.'
+    });
+  } catch (error) {
+    logError(req, error, 'Forgot password request failed');
+    res.status(500).json({ error: 'Internal server error.' });
+  }
+});
+
+// Replace a password using a valid, unexpired recovery token
+router.post('/reset-password', async (req, res) => {
+  try {
+    const token = typeof req.body?.token === 'string' ? req.body.token.trim() : '';
+    const passwordError = validateNewPassword(req.body?.password);
+
+    if (!token) {
+      return res.status(400).json({ error: 'Reset token is required.' });
+    }
+    if (passwordError) {
+      return res.status(400).json({ error: passwordError });
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { passwordResetTokenHash: hashSecurityToken(token) }
+    });
+    if (!user || !user.passwordResetExpiresAt || user.passwordResetExpiresAt <= new Date()) {
+      return res.status(400).json({ error: 'Reset link is invalid or has expired.' });
+    }
+
+    const hashedPassword = await bcrypt.hash(req.body.password, 12);
+    await prisma.$transaction([
+      prisma.user.update({
+        where: { id: user.id },
+        data: {
+          password: hashedPassword,
+          passwordResetTokenHash: null,
+          passwordResetExpiresAt: null,
+          failedLoginAttempts: 0,
+          lockedUntil: null
+        }
+      }),
+      prisma.refreshSession.updateMany({
+        where: { userId: user.id, revokedAt: null },
+        data: { revokedAt: new Date() }
+      })
+    ]);
+
+    clearRefreshCookie(res);
+    res.json({ message: 'Password has been reset. Please sign in again.' });
+  } catch (error) {
+    logError(req, error, 'Reset password request failed');
+    res.status(500).json({ error: 'Internal server error.' });
+  }
+});
+
+// Confirm email ownership using a token
+router.post('/verify-email', async (req, res) => {
+  try {
+    const token = typeof req.body?.token === 'string' ? req.body.token.trim() : '';
+    if (!token) {
+      return res.status(400).json({ error: 'Verification token is required.' });
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { emailVerificationTokenHash: hashSecurityToken(token) }
+    });
+    if (!user || !user.emailVerificationExpiresAt || user.emailVerificationExpiresAt <= new Date()) {
+      return res.status(400).json({ error: 'Verification link is invalid or has expired.' });
+    }
+
+    await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        emailVerifiedAt: new Date(),
+        emailVerificationTokenHash: null,
+        emailVerificationExpiresAt: null
+      }
+    });
+    res.json({ message: 'Email address verified.' });
+  } catch (error) {
+    logError(req, error, 'Email verification request failed');
+    res.status(500).json({ error: 'Internal server error.' });
+  }
+});
+
+// Create a fresh verification link for the authenticated account
+router.post('/email-verification/request', authenticate, async (req, res) => {
+  try {
+    const user = await prisma.user.findUnique({ where: { id: req.user.id } });
+    if (!user) return res.status(404).json({ error: 'User not found.' });
+    if (user.emailVerifiedAt) {
+      return res.json({ message: 'Email address is already verified.' });
+    }
+
+    const verificationToken = createSecurityToken();
+    await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        emailVerificationTokenHash: hashSecurityToken(verificationToken),
+        emailVerificationExpiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000)
+      }
+    });
+
+    if (process.env.NODE_ENV !== 'production') {
+      const appUrl = (process.env.CLIENT_URL || 'http://localhost:5173').split(',')[0].trim();
+      logger.info({ verificationUrl: `${appUrl}/verify-email?token=${verificationToken}` }, 'Email verification link created');
+    }
+
+    res.json({ message: 'If email delivery is configured, a verification link has been sent.' });
+  } catch (error) {
+    logError(req, error, 'Email verification request failed');
     res.status(500).json({ error: 'Internal server error.' });
   }
 });
