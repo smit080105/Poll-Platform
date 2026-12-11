@@ -70,6 +70,35 @@ h1, h2, h3 {
 .poll-view-title {
   font-family: var(--font);
 }
+
+.poll-card-title-button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  padding: 0;
+}
+
+.poll-template-section {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 12px 0 20px;
+  padding: 16px 20px;
+  border: 1px solid var(--border-glass);
+  border-radius: var(--radius-md);
+  background: var(--bg-card-soft);
+}
+
+.poll-template-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
 /* ── Reset ── */
 *, *::before, *::after {
   margin: 0;
@@ -1910,6 +1939,15 @@ input:focus-visible,
   .join-poll-section .btn {
     margin-top: 0 !important;
   }
+
+  .poll-template-section {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .poll-template-actions {
+    justify-content: flex-start;
+  }
 }
 
 @media (max-width: 480px) {
@@ -1982,6 +2020,28 @@ input:focus-visible,
 
   .poll-card-actions {
     flex-wrap: wrap;
+  }
+
+  .navbar-nav .nav-link {
+    font-size: 0;
+  }
+
+  .navbar-nav .nav-link-content {
+    gap: 0;
+  }
+
+  .nav-avatar {
+    display: none;
+  }
+
+  .poll-template-actions {
+    display: grid;
+    width: 100%;
+    grid-template-columns: 1fr;
+  }
+
+  .poll-template-actions .btn {
+    width: 100%;
   }
 }
 

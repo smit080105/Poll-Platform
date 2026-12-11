@@ -48,19 +48,16 @@ function PollCard({ poll, onDelete, onPublish, onDuplicate }) {
   return (
     <article
       className="poll-card glass-card"
-      role="link"
-      tabIndex={0}
-      aria-label={`View results for ${poll.title}`}
-      onClick={() => navigate(`/results/${poll.id}`)}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault();
-          navigate(`/results/${poll.id}`);
-        }
-      }}
     >
       <div className="poll-card-header">
-        <h3 className="poll-card-title">{poll.title}</h3>
+        <button
+          type="button"
+          className="poll-card-title poll-card-title-button"
+          onClick={() => navigate(`/results/${poll.id}`)}
+          aria-label={`View results for ${poll.title}`}
+        >
+          {poll.title}
+        </button>
         <div className="poll-card-badges">
           <span className="verified-badge" title="One ballot per account; the choice is stored separately">
             <ShieldCheck size={12} /> Private ballot
@@ -110,6 +107,7 @@ function PollCard({ poll, onDelete, onPublish, onDuplicate }) {
           className="btn btn-secondary btn-sm"
           onClick={(e) => { e.stopPropagation(); onDuplicate?.(poll.id); }}
           title="Duplicate poll"
+          aria-label={`Duplicate ${poll.title}`}
         >
           <Files size={14} /> Duplicate
         </button>
@@ -117,6 +115,7 @@ function PollCard({ poll, onDelete, onPublish, onDuplicate }) {
           className="btn btn-secondary btn-sm"
           onClick={copyLink}
           title="Copy shareable link"
+          aria-label={`Copy link for ${poll.title}`}
         >
           {isCopied ? (
             <>
@@ -132,6 +131,7 @@ function PollCard({ poll, onDelete, onPublish, onDuplicate }) {
           className="btn btn-secondary btn-sm"
           onClick={(e) => { e.stopPropagation(); window.open(`/poll/${poll.shortId}`, '_blank'); }}
           title="Open poll"
+          aria-label={`Open ${poll.title} in a new tab`}
         >
           <ExternalLink size={14} />
         </button>
@@ -139,6 +139,7 @@ function PollCard({ poll, onDelete, onPublish, onDuplicate }) {
           className="btn btn-ghost btn-sm"
           onClick={(e) => { e.stopPropagation(); navigate(`/results/${poll.id}`); }}
           title="View results"
+          aria-label={`View results for ${poll.title}`}
         >
           <BarChart2 size={14} />
         </button>
@@ -146,6 +147,7 @@ function PollCard({ poll, onDelete, onPublish, onDuplicate }) {
           className="btn btn-ghost btn-sm"
           onClick={(e) => { e.stopPropagation(); onDelete?.(poll.id); }}
           title="Delete poll"
+          aria-label={`Delete ${poll.title}`}
           style={{ color: 'var(--accent-danger)' }}
         >
           <Trash2 size={14} />

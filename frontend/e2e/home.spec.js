@@ -67,3 +67,63 @@ test('logs in and routes a participant to the participant home', async ({ page }
 
   await expect(page).toHaveURL(/\/home$/);
 });
+
+test('organizer can start a poll from a template', async ({ page }) => {
+  await page.route('**/api/auth/refresh', (route) => route.fulfill({
+    json: {
+      token: 'test-access-token',
+      user: {
+        id: 'organizer-1',
+        email: 'organizer@example.com',
+        name: 'Organizer',
+        role: 'ORGANIZER'
+      }
+    }
+  }));
+
+  await page.goto('/create-poll');
+  await page.getByRole('button', { name: 'Event scheduling' }).click();
+
+  await expect(page.getByLabel('Poll Title *')).toHaveValue('Choose an event');
+  await expect(page.getByPlaceholder('Option 1')).toHaveValue('Morning');
+  await expect(page.getByPlaceholder('Option 2')).toHaveValue('Afternoon');
+});
+
+test('dashboard sends server-side filter parameters', async ({ page }) => {
+  await page.route('**/api/auth/refresh', (route) => route.fulfill({
+    json: {
+      token: 'test-access-token',
+      user: {
+        id: 'organizer-1',
+        email: 'organizer@example.com',
+        name: 'Organizer',
+        role: 'ORGANIZER'
+      }
+    }
+  }));
+  const pollRequests = [];
+  await page.route('**/api/polls?*', async (route) => {
+    pollRequests.push(new URL(route.request().url()));
+    await route.fulfill({
+      headers: {
+        'x-total-count': '1',
+        'x-polls-count': '1',
+        'x-active-polls': '1',
+        'x-total-votes': '0'
+      },
+      json: []
+    });
+  });
+
+  await page.goto('/dashboard');
+  await page.getByLabel('Search polls').fill('community');
+  await page.getByLabel('Filter status').selectOption('ACTIVE');
+  await page.getByLabel('Sort polls').selectOption('ENDING');
+
+  await expect.poll(() => pollRequests.some(url =>
+    url.searchParams.get('search') === 'community'
+    && url.searchParams.get('status') === 'ACTIVE'
+    && url.searchParams.get('sort') === 'ENDING'
+  ), { timeout: 5000 }).toBe(true);
+  await expect(page.getByText('No matching polls')).toBeVisible();
+});

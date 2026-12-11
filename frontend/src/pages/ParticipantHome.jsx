@@ -99,15 +99,6 @@ function ParticipantHome() {
             <div
               key={poll.id}
               className="poll-card glass-card"
-              role="link"
-              tabIndex={0}
-              onClick={() => navigate(`/poll/${poll.shortId}`)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' || event.key === ' ') {
-                  event.preventDefault();
-                  navigate(`/poll/${poll.shortId}`);
-                }
-              }}
             >
               <div className="poll-card-header">
                 <h3 className="poll-card-title">{poll.title}</h3>
@@ -130,7 +121,13 @@ function ParticipantHome() {
                 )}
               </div>
               <div style={{ marginTop: '16px', paddingTop: '16px', borderTop: '1px solid var(--border-glass)' }}>
-                <button className="btn btn-success btn-sm" style={{ width: '100%' }}>
+                <button
+                  type="button"
+                  className="btn btn-success btn-sm"
+                  style={{ width: '100%' }}
+                  onClick={() => navigate(`/poll/${poll.shortId}`)}
+                  aria-label={`Vote in ${poll.title}`}
+                >
                   Vote Now <ArrowRight size={14} />
                 </button>
               </div>
