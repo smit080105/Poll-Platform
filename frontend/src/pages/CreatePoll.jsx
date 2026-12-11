@@ -140,6 +140,24 @@ function CreatePoll() {
     setDefaultDates();
   };
 
+  const applyTemplate = (template) => {
+    if (template === 'community') {
+      setTitle(current => current || 'Community decision');
+      setDescription(current => current || 'Choose the option that best represents our community.');
+      setOptions(['Approve', 'Reject']);
+    }
+    if (template === 'event') {
+      setTitle(current => current || 'Choose an event');
+      setDescription(current => current || 'Vote for the option that works best for the community.');
+      setOptions(['Morning', 'Afternoon', 'Evening']);
+    }
+    if (template === 'candidates') {
+      setTitle(current => current || 'Candidate selection');
+      setDescription(current => current || 'Select one candidate or option.');
+      setOptions(['Candidate 1', 'Candidate 2']);
+    }
+  };
+
   return (
     <div className="create-poll">
       <button className="btn btn-ghost" onClick={() => navigate('/dashboard')} style={{ marginBottom: '16px' }}>
@@ -148,6 +166,22 @@ function CreatePoll() {
 
       <h1>{pollId ? 'Edit Draft Poll' : 'Create New Poll'}</h1>
       {loadingDraft && <p className="form-hint" role="status">Loading draft...</p>}
+      {!pollId && (
+        <div className="poll-template-section" aria-label="Poll templates">
+          <span className="form-label">Start from a template</span>
+          <div className="poll-template-actions">
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => applyTemplate('community')}>
+              Community vote
+            </button>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => applyTemplate('event')}>
+              Event scheduling
+            </button>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => applyTemplate('candidates')}>
+              Candidate selection
+            </button>
+          </div>
+        </div>
+      )}
 
       {error && (
         <div className="alert alert-error" style={{ marginBottom: '20px' }}>

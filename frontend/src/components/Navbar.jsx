@@ -54,7 +54,7 @@ function Navbar() {
               <div className="nav-user-role">{user.role}</div>
             </div>
             <div className="nav-avatar">{user.name?.charAt(0).toUpperCase()}</div>
-            <button className="btn btn-ghost btn-sm" onClick={logout} title="Log out">
+            <button className="btn btn-ghost btn-sm" onClick={logout} title="Log out" aria-label="Log out">
               <LogOut size={16} />
             </button>
           </div>

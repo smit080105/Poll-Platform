@@ -190,7 +190,7 @@ function Dashboard() {
       {visiblePolls.length === 0 ? (
         <div className="empty-state">
           <div className="empty-state-icon"><BarChart3 size={40} strokeWidth={1.5} /></div>
-          {polls.length === 0 ? (
+          {polls.length === 0 && !search && statusFilter === 'ALL' ? (
             <>
               <h3>No polls yet</h3>
               <p>Create a poll and collect private ballots from your community.</p>
