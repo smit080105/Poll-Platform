@@ -50,6 +50,7 @@ docker/.env
 # ── Testing ──
 coverage/
 .nyc_output/
+backups/
 
 # ── Misc ──
 *.tgz

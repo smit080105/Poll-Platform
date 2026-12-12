@@ -4,9 +4,10 @@ import jwt from 'jsonwebtoken';
 import request from 'supertest';
 
 const findUnique = jest.fn();
+const userFindUnique = jest.fn();
 
 jest.unstable_mockModule('../database.js', () => ({
-  prisma: { poll: { findUnique } }
+  prisma: { poll: { findUnique }, user: { findUnique: userFindUnique } }
 }));
 
 const { default: pollRoutes, pollCreateLimiter } = await import('./polls.js');
@@ -38,6 +39,7 @@ describe('shareable poll access', () => {
   beforeEach(() => {
     process.env.JWT_SECRET = secret;
     findUnique.mockReset();
+    userFindUnique.mockReset().mockResolvedValue({ id: 'participant-1' });
     pollCreateLimiter.resetKey('127.0.0.1');
   });
 

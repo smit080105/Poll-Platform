@@ -52,6 +52,56 @@ describe('Health check', () => {
 });
 
 describe('API routing', () => {
+  it('serves the OpenAPI contract', async () => {
+    const res = await request(app).get('/api/openapi.json');
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body.openapi).toBe('3.1.0');
+    expect(res.body.paths).toHaveProperty('/auth/me/export');
+    expect(res.body.paths).toHaveProperty('/polls');
+  });
+
+  it('protects metrics with the configured bearer token', async () => {
+    const previousToken = process.env.METRICS_TOKEN;
+    process.env.METRICS_TOKEN = 'metrics-test-token-that-is-long-enough-123456';
+
+    try {
+      const denied = await request(app).get('/api/metrics');
+      const accepted = await request(app)
+        .get('/api/metrics')
+        .set('Authorization', `Bearer ${process.env.METRICS_TOKEN}`);
+      const prometheus = await request(app)
+        .get('/api/metrics/prometheus')
+        .set('Authorization', `Bearer ${process.env.METRICS_TOKEN}`);
+
+      expect(denied.statusCode).toBe(401);
+      expect(accepted.statusCode).toBe(200);
+      expect(accepted.body.requests.totalRequests).toBeGreaterThan(0);
+      expect(prometheus.statusCode).toBe(200);
+      expect(prometheus.text).toContain('pollwave_http_requests_total');
+    } finally {
+      if (previousToken === undefined) delete process.env.METRICS_TOKEN;
+      else process.env.METRICS_TOKEN = previousToken;
+    }
+  });
+
+  it('hides metrics in production when no token is configured', async () => {
+    const previousToken = process.env.METRICS_TOKEN;
+    const previousNodeEnv = process.env.NODE_ENV;
+    delete process.env.METRICS_TOKEN;
+    process.env.NODE_ENV = 'production';
+
+    try {
+      const res = await request(app).get('/api/metrics');
+      expect(res.statusCode).toBe(404);
+    } finally {
+      if (previousToken === undefined) delete process.env.METRICS_TOKEN;
+      else process.env.METRICS_TOKEN = previousToken;
+      if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = previousNodeEnv;
+    }
+  });
+
   it('returns a JSON 404 with a request ID', async () => {
     const res = await request(app).get('/api/does-not-exist');
 

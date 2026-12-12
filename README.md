@@ -181,6 +181,24 @@ The database-integrity migration constrains roles, poll types, and statuses to v
 - Database indexes cover organizer dashboards, public poll discovery, participation, ballot totals, and audit lookups. Apply migrations before horizontally scaling API replicas.
 - The API limits JSON bodies to 32 KB and adds HTTP request, header, and keep-alive timeouts. `/api/health` remains suitable for container health checks and load-balancer probes.
 
+### API reference
+
+The API publishes its OpenAPI 3.1 document at `/api/openapi.json`. The contract includes auth, poll, vote, account export/deletion, health, and metrics endpoints. Bearer-authenticated routes use the short-lived access token returned by login or refresh.
+
+### Operations and configuration
+
+The backend validates required environment variables and URL/port formats before listening. `DATABASE_URL` must be a PostgreSQL URL and `JWT_SECRET` is required; production JWT keys must be at least 32 bytes. `CLIENT_URL` accepts comma-separated HTTP(S) origins. `REDIS_URL`, when provided, must use `redis://` or `rediss://`.
+
+Request metrics are available at `/api/metrics` (JSON) and `/api/metrics/prometheus` (Prometheus text). In production these endpoints are hidden unless `METRICS_TOKEN` is configured; when configured, send it as `Authorization: Bearer <token>`. Generate a random token with at least 32 bytes. The metrics include process memory/uptime and bounded route/status request counts and response-time totals.
+
+### Account data and retention
+
+Signed-in users can export their account data with `GET /api/auth/me/export`. Account deletion uses `DELETE /api/auth/me` with the current password. Organizers must delete all their polls first; participation records are removed with the account, while option-only ballots remain so poll totals are preserved. Ballot choices are never included in the export because they are not linked to participant accounts.
+
+Expired refresh sessions and expired password/verification tokens are cleaned on startup and periodically. Audit history is retained indefinitely by default. Set `AUDIT_LOG_RETENTION_DAYS` to a positive number (up to 3650) to enable deletion of older audit entries, and tune `DATA_CLEANUP_INTERVAL_HOURS` (1–168) for the cleanup schedule. Back up the database before enabling audit-log pruning.
+
+For production Compose deployments, `npm run db:backup` runs `pg_dump` inside the PostgreSQL container and writes a timestamped custom-format dump to the ignored `backups/` directory. Schedule it with the host's task scheduler and copy the protected dump to independent encrypted storage. The command requires the production Compose stack to be running and `docker/.env` to be present. Validate restoration drills separately against a non-production database.
+
 ---
 
 ## 🔧 Available Scripts
@@ -198,6 +216,7 @@ Run from the project root:
 | `npm run db:push`         | Push Prisma schema to database       |
 | `npm run db:migrate`      | Apply checked-in Prisma migrations   |
 | `npm run db:studio`       | Open Prisma Studio                   |
+| `npm run db:backup`       | Write a custom-format PostgreSQL dump under `backups/` |
 | `npm run docker:up`       | Start production Docker stack        |
 | `npm run docker:dev`      | Start development Docker stack       |
 | `npm run docker:down`     | Stop Docker stack                    |

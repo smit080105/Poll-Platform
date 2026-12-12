@@ -12,6 +12,7 @@ const ballotCreate = jest.fn();
 const queryRaw = jest.fn();
 const transaction = jest.fn();
 const txPollFindUnique = jest.fn();
+const userFindUnique = jest.fn();
 
 const tx = {
   $queryRaw: queryRaw,
@@ -22,6 +23,7 @@ const tx = {
 
 jest.unstable_mockModule('../database.js', () => ({
   prisma: {
+    user: { findUnique: userFindUnique },
     poll: { findUnique },
     participation: { findUnique: participationFindUnique },
     option: { findMany: optionFindMany },
@@ -64,6 +66,7 @@ describe('poll results access', () => {
     queryRaw.mockReset();
     transaction.mockReset();
     txPollFindUnique.mockReset();
+    userFindUnique.mockReset().mockResolvedValue({ id: 'participant-1' });
     optionFindMany.mockResolvedValue([]);
     ballotCount.mockResolvedValue(0);
     txPollFindUnique.mockImplementation(() => findUnique());

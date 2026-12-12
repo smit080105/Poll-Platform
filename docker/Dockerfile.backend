@@ -18,6 +18,7 @@ RUN npm prune --omit=dev
 
 # Copy application source
 COPY backend/src ./src
+COPY backend/openapi.json ./openapi.json
 
 # Copy .env.example as fallback (actual .env provided via compose env)
 COPY backend/.env.example ./.env.example

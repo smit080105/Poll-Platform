@@ -2,17 +2,17 @@ import { createServer } from 'http';
 import { prisma } from './database.js';
 import { logger } from './utils/logger.js';
 import { validateJwtConfiguration } from './utils/jwt.js';
+import { loadConfig } from './utils/config.js';
+import { runDataRetentionCleanup } from './utils/dataRetention.js';
 import app from './app.js';
 import { closeRateLimitStore } from './utils/rateLimitStore.js';
 
-if (!process.env.DATABASE_URL) {
-  logger.fatal('Missing required environment variable: DATABASE_URL');
-  process.exit(1);
-}
+let config;
 try {
+  config = loadConfig();
   validateJwtConfiguration();
 } catch (error) {
-  logger.fatal({ err: error }, 'Invalid JWT signing-key configuration');
+  logger.fatal({ err: error }, 'Invalid application configuration');
   process.exit(1);
 }
 
@@ -21,9 +21,21 @@ httpServer.requestTimeout = 30_000;
 httpServer.headersTimeout = 31_000;
 httpServer.keepAliveTimeout = 65_000;
 
-const PORT = process.env.PORT || 5000;
+const runCleanup = () => {
+  runDataRetentionCleanup({ auditLogRetentionDays: config.AUDIT_LOG_RETENTION_DAYS })
+    .then((counts) => logger.info({ counts }, 'Data retention cleanup completed'))
+    .catch((error) => logger.error({ err: error }, 'Data retention cleanup failed'));
+};
+const cleanupTimer = setInterval(
+  runCleanup,
+  config.DATA_CLEANUP_INTERVAL_HOURS * 60 * 60 * 1000
+);
+cleanupTimer.unref();
+
+const PORT = config.PORT;
 httpServer.listen(PORT, () => {
   logger.info({ port: PORT }, 'PollWave server started');
+  runCleanup();
 });
 
 let shuttingDown = false;
@@ -32,6 +44,7 @@ const shutdown = (signal) => {
   if (shuttingDown) return;
   shuttingDown = true;
 
+  clearInterval(cleanupTimer);
   logger.info({ signal }, 'Shutting down gracefully');
   const forceShutdown = setTimeout(() => {
     logger.fatal('Graceful shutdown timed out; forcing exit');
