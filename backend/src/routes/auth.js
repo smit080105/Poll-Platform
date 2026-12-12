@@ -414,6 +414,100 @@ router.post('/logout', async (req, res) => {
 });
 
 // Get current user
+router.get('/me/export', authenticate, async (req, res) => {
+  try {
+    const [user, polls, participations, auditLogs] = await Promise.all([
+      prisma.user.findUnique({
+        where: { id: req.user.id },
+        select: { id: true, email: true, name: true, role: true, emailVerifiedAt: true, createdAt: true }
+      }),
+      prisma.poll.findMany({
+        where: { organizerId: req.user.id },
+        select: {
+          id: true,
+          shortId: true,
+          title: true,
+          description: true,
+          type: true,
+          startDate: true,
+          endDate: true,
+          maxVotes: true,
+          minimumVotes: true,
+          isPublic: true,
+          status: true,
+          createdAt: true,
+          options: { select: { id: true, text: true } }
+        },
+        orderBy: { createdAt: 'asc' }
+      }),
+      prisma.participation.findMany({
+        where: { userId: req.user.id },
+        select: {
+          poll: {
+            select: { id: true, shortId: true, title: true, startDate: true, endDate: true, status: true }
+          }
+        },
+        orderBy: { poll: { createdAt: 'asc' } }
+      }),
+      prisma.auditLog.findMany({
+        where: { actorId: req.user.id },
+        select: { action: true, targetType: true, targetId: true, metadata: true, createdAt: true },
+        orderBy: { createdAt: 'asc' }
+      })
+    ]);
+
+    if (!user) return res.status(404).json({ error: 'User not found.' });
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      exportedAt: new Date().toISOString(),
+      account: user,
+      polls,
+      participations,
+      auditLogs,
+      privacyNote: 'Ballot choices are not linked to participant accounts and are not included in this export.'
+    });
+  } catch (error) {
+    logError(req, error, 'Export account data request failed');
+    res.status(500).json({ error: 'Internal server error.' });
+  }
+});
+
+// Delete an account after password confirmation. Organizer polls must be deleted first.
+router.delete('/me', authenticate, async (req, res) => {
+  try {
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
+    if (!password) return res.status(400).json({ error: 'Current password is required.' });
+
+    const user = await prisma.user.findUnique({
+      where: { id: req.user.id },
+      select: { id: true, password: true }
+    });
+    if (!user) return res.status(404).json({ error: 'User not found.' });
+    if (!await bcrypt.compare(password, user.password)) {
+      return res.status(401).json({ error: 'Current password is incorrect.' });
+    }
+
+    const ownedPolls = await prisma.poll.count({ where: { organizerId: user.id } });
+    if (ownedPolls > 0) {
+      return res.status(409).json({
+        error: 'Delete all polls you organize before deleting your account.',
+        code: 'ACCOUNT_HAS_POLLS'
+      });
+    }
+
+    await prisma.$transaction([
+      prisma.participation.deleteMany({ where: { userId: user.id } }),
+      prisma.user.delete({ where: { id: user.id } })
+    ]);
+
+    clearRefreshCookie(res);
+    res.status(204).end();
+  } catch (error) {
+    logError(req, error, 'Delete account request failed');
+    res.status(500).json({ error: 'Internal server error.' });
+  }
+});
+
 router.get('/me', authenticate, async (req, res) => {
   try {
     const user = await prisma.user.findUnique({

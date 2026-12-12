@@ -1,0 +1,376 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "PollWave API",
+    "version": "1.0.0",
+    "description": "HTTP API for community polls, account sessions, and private ballot participation. Ballot choices are not associated with participant accounts."
+  },
+  "servers": [{ "url": "/api" }],
+  "tags": [
+    { "name": "Authentication" },
+    { "name": "Polls" },
+    { "name": "Votes" },
+    { "name": "Operations" }
+  ],
+  "paths": {
+    "/auth/register": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Register an account",
+        "requestBody": { "$ref": "#/components/requestBodies/Registration" },
+        "responses": {
+          "201": { "description": "Account created; an access token and refresh cookie are issued." },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "403": { "description": "Organizer signup code is invalid." },
+          "409": { "description": "Email is already registered." },
+          "503": { "description": "Organizer registration is disabled." }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Create a session",
+        "requestBody": { "$ref": "#/components/requestBodies/Login" },
+        "responses": {
+          "200": { "description": "Access token and refresh cookie issued." },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "423": { "description": "Account is temporarily locked." }
+        }
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Rotate the refresh session",
+        "responses": {
+          "200": { "description": "New access token and rotated refresh cookie." },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Revoke the current refresh session",
+        "responses": { "204": { "description": "Session revoked." } }
+      }
+    },
+    "/auth/forgot-password": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Request password recovery",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object", "required": ["email"], "properties": { "email": { "type": "string", "format": "email" } } } } }
+        },
+        "responses": {
+          "200": { "description": "Non-enumerating confirmation response." },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/auth/reset-password": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Set a new password with a recovery token",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object", "required": ["token", "password"], "properties": { "token": { "type": "string" }, "password": { "type": "string", "minLength": 12 } } } } }
+        },
+        "responses": {
+          "200": { "description": "Password changed and existing refresh sessions revoked." },
+          "400": { "$ref": "#/components/responses/BadRequest" }
+        }
+      }
+    },
+    "/auth/verify-email": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Verify an email address",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object", "required": ["token"], "properties": { "token": { "type": "string" } } } } }
+        },
+        "responses": {
+          "200": { "description": "Email verified." },
+          "400": { "$ref": "#/components/responses/BadRequest" }
+        }
+      }
+    },
+    "/auth/email-verification/request": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Request a fresh verification link",
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "200": { "description": "Verification link request accepted." }, "401": { "$ref": "#/components/responses/Unauthorized" } }
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "tags": ["Authentication"],
+        "summary": "Get the current account",
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "200": { "description": "Current account profile." }, "401": { "$ref": "#/components/responses/Unauthorized" } }
+      },
+      "delete": {
+        "tags": ["Authentication"],
+        "summary": "Delete the current account",
+        "description": "Requires the current password. Organizer accounts must delete all owned polls first. Participation records are removed; anonymous ballot records are retained.",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": { "$ref": "#/components/requestBodies/PasswordConfirmation" },
+        "responses": {
+          "204": { "description": "Account deleted." },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "409": { "description": "Account still owns polls; delete them before retrying." }
+        }
+      }
+    },
+    "/auth/me/export": {
+      "get": {
+        "tags": ["Authentication"],
+        "summary": "Export account data",
+        "description": "Returns the profile, owned polls, participation records, and audit records. Ballot choices are intentionally not included because they are not linked to accounts.",
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "200": { "description": "Account data export as JSON." }, "401": { "$ref": "#/components/responses/Unauthorized" } }
+      }
+    },
+    "/polls": {
+      "get": {
+        "tags": ["Polls"],
+        "summary": "List the organizer's polls",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "$ref": "#/components/parameters/Page" },
+          { "$ref": "#/components/parameters/Limit" },
+          { "name": "search", "in": "query", "schema": { "type": "string" } },
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["ALL", "DRAFT", "SCHEDULED", "ACTIVE", "ENDED"] } },
+          { "name": "sort", "in": "query", "schema": { "type": "string", "enum": ["NEWEST", "ENDING", "TITLE"] } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated polls with total and aggregate statistics in response headers.",
+            "headers": {
+              "X-Total-Count": { "schema": { "type": "integer" } },
+              "X-Page": { "schema": { "type": "integer" } },
+              "X-Page-Size": { "schema": { "type": "integer" } },
+              "X-Polls-Count": { "schema": { "type": "integer" } },
+              "X-Active-Polls": { "schema": { "type": "integer" } },
+              "X-Total-Votes": { "schema": { "type": "integer" } }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      },
+      "post": {
+        "tags": ["Polls"],
+        "summary": "Create a poll draft",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": { "$ref": "#/components/requestBodies/Poll" },
+        "responses": { "201": { "description": "Poll draft created." }, "400": { "$ref": "#/components/responses/BadRequest" } }
+      }
+    },
+    "/polls/public": {
+      "get": {
+        "tags": ["Polls"],
+        "summary": "List currently active public polls",
+        "parameters": [{ "$ref": "#/components/parameters/Page" }, { "$ref": "#/components/parameters/Limit" }],
+        "responses": {
+          "200": {
+            "description": "Paginated active public polls.",
+            "headers": {
+              "X-Total-Count": { "schema": { "type": "integer" } },
+              "X-Page": { "schema": { "type": "integer" } },
+              "X-Page-Size": { "schema": { "type": "integer" } }
+            }
+          }
+        }
+      }
+    },
+    "/polls/s/{shortId}": {
+      "get": {
+        "tags": ["Polls"],
+        "summary": "Get a poll by share ID",
+        "parameters": [{ "name": "shortId", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Poll visible to the current viewer." }, "401": { "$ref": "#/components/responses/Unauthorized" }, "404": { "$ref": "#/components/responses/NotFound" } }
+      }
+    },
+    "/polls/{id}": {
+      "get": {
+        "tags": ["Polls"],
+        "summary": "Get an organizer-owned poll",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/Id" }],
+        "responses": { "200": { "description": "Poll details." }, "403": { "description": "Not the poll owner." }, "404": { "$ref": "#/components/responses/NotFound" } }
+      },
+      "put": {
+        "tags": ["Polls"],
+        "summary": "Update a draft poll",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/Id" }],
+        "requestBody": { "$ref": "#/components/requestBodies/Poll" },
+        "responses": { "200": { "description": "Updated poll." }, "400": { "$ref": "#/components/responses/BadRequest" } }
+      },
+      "delete": {
+        "tags": ["Polls"],
+        "summary": "Delete a poll and its related records",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/Id" }],
+        "responses": { "200": { "description": "Poll deleted." }, "404": { "$ref": "#/components/responses/NotFound" } }
+      }
+    },
+    "/polls/{id}/publish": {
+      "post": {
+        "tags": ["Polls"],
+        "summary": "Publish a draft poll",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/Id" }],
+        "responses": { "200": { "description": "Poll published." }, "400": { "$ref": "#/components/responses/BadRequest" } }
+      }
+    },
+    "/polls/{id}/duplicate": {
+      "post": {
+        "tags": ["Polls"],
+        "summary": "Duplicate a poll as a new draft",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/Id" }],
+        "responses": { "201": { "description": "New draft created." } }
+      }
+    },
+    "/votes/{pollId}": {
+      "post": {
+        "tags": ["Votes"],
+        "summary": "Submit a ballot",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "pollId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object", "required": ["optionId"], "properties": { "optionId": { "type": "string", "format": "uuid" } } } } }
+        },
+        "responses": { "201": { "description": "Ballot recorded." }, "400": { "$ref": "#/components/responses/BadRequest" }, "409": { "description": "Account has already participated." } }
+      }
+    },
+    "/votes/{pollId}/results": {
+      "get": {
+        "tags": ["Votes"],
+        "summary": "Get aggregate results after poll closure",
+        "parameters": [{ "name": "pollId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": { "200": { "description": "Aggregate ballot counts and percentages." }, "409": { "description": "Results are hidden until the poll closes." }, "404": { "$ref": "#/components/responses/NotFound" } }
+      }
+    },
+    "/votes/{pollId}/check": {
+      "get": {
+        "tags": ["Votes"],
+        "summary": "Check whether the current account participated",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "pollId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": { "200": { "description": "Participation status without ballot choice." }, "401": { "$ref": "#/components/responses/Unauthorized" } }
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": ["Operations"],
+        "summary": "Check API and database readiness",
+        "responses": { "200": { "description": "API and database are available." }, "503": { "description": "Database is unavailable." } }
+      }
+    },
+    "/metrics": {
+      "get": {
+        "tags": ["Operations"],
+        "summary": "Read process and request metrics",
+        "description": "Requires Authorization: Bearer <METRICS_TOKEN> when configured. Hidden in production when no token is configured.",
+        "responses": { "200": { "description": "JSON process and request metrics." }, "401": { "$ref": "#/components/responses/Unauthorized" }, "404": { "$ref": "#/components/responses/NotFound" } }
+      }
+    },
+    "/metrics/prometheus": {
+      "get": {
+        "tags": ["Operations"],
+        "summary": "Read Prometheus-format request metrics",
+        "responses": { "200": { "description": "Prometheus text exposition format." }, "401": { "$ref": "#/components/responses/Unauthorized" }, "404": { "$ref": "#/components/responses/NotFound" } }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": { "type": "http", "scheme": "bearer", "bearerFormat": "JWT" }
+    },
+    "parameters": {
+      "Id": { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
+      "Page": { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+      "Limit": { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 50 } }
+    },
+    "requestBodies": {
+      "Registration": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": ["email", "password", "name"],
+              "properties": {
+                "email": { "type": "string", "format": "email" },
+                "password": { "type": "string", "minLength": 12 },
+                "name": { "type": "string", "minLength": 2 },
+                "role": { "type": "string", "enum": ["PARTICIPANT", "ORGANIZER"] },
+                "organizerCode": { "type": "string" }
+              }
+            }
+          }
+        }
+      },
+      "Login": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": ["email", "password"],
+              "properties": {
+                "email": { "type": "string", "format": "email" },
+                "password": { "type": "string" }
+              }
+            }
+          }
+        }
+      },
+      "PasswordConfirmation": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": ["password"],
+              "properties": { "password": { "type": "string" } }
+            }
+          }
+        }
+      },
+      "Poll": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": ["title", "options", "startDate", "endDate"],
+              "properties": {
+                "title": { "type": "string" },
+                "description": { "type": "string" },
+                "options": { "type": "array", "minItems": 2, "maxItems": 10, "items": { "type": "string" } },
+                "startDate": { "type": "string", "format": "date-time" },
+                "endDate": { "type": "string", "format": "date-time" },
+                "isPublic": { "type": "boolean" },
+                "minimumVotes": { "type": ["integer", "null"] }
+              }
+            }
+          }
+        }
+      }
+    },
+    "responses": {
+      "BadRequest": { "description": "Request validation failed." },
+      "Unauthorized": { "description": "Authentication is required or invalid." },
+      "NotFound": { "description": "Resource not found." },
+      "ServerError": { "description": "Unexpected server error." }
+    }
+  }
+}

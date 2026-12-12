@@ -1,6 +1,7 @@
 import express from 'express';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, timingSafeEqual } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
+import { readFileSync } from 'node:fs';
 import cors from 'cors';
 import helmet from 'helmet';
 import compression from 'compression';
@@ -11,8 +12,20 @@ import pollRoutes from './routes/polls.js';
 import voteRoutes from './routes/votes.js';
 import { logger } from './utils/logger.js';
 import { getRateLimitStore } from './utils/rateLimitStore.js';
+import { getPrometheusMetrics, getRequestMetrics, recordRequestMetric } from './utils/requestMetrics.js';
 
 const app = express();
+const openApiDocument = JSON.parse(readFileSync(new URL('../openapi.json', import.meta.url), 'utf8'));
+
+const canReadMetrics = (req) => {
+  const expectedToken = process.env.METRICS_TOKEN;
+  if (!expectedToken) return process.env.NODE_ENV !== 'production';
+
+  const suppliedToken = req.get('authorization')?.replace(/^Bearer\s+/i, '') || '';
+  const supplied = Buffer.from(suppliedToken);
+  const expected = Buffer.from(expectedToken);
+  return supplied.length === expected.length && timingSafeEqual(supplied, expected);
+};
 
 // Required for correct client IPs behind the reverse proxy (affects rate limiting).
 app.set('trust proxy', 1);
@@ -38,7 +51,7 @@ app.use(helmet({
       imgSrc: ["'self'", 'data:', 'blob:'],
       scriptSrc: ["'self'"],
       styleSrc: ["'self'", "'unsafe-inline'"],
-      connectSrc: ["'self'", process.env.CLIENT_URL || 'http://localhost:5173'].filter(Boolean)
+      connectSrc: ["'self'", ...allowedOrigins]
     }
   },
   crossOriginEmbedderPolicy: false,
@@ -60,11 +73,21 @@ app.use((req, res, next) => {
   req.log = logger.child({ requestId });
   res.setHeader('X-Request-Id', requestId);
   res.on('finish', () => {
+    const route = req.route?.path
+      ? `${req.baseUrl}${req.route.path}`
+      : 'NOT_FOUND';
+    const responseTimeMs = Math.round(performance.now() - startedAt);
+    recordRequestMetric({
+      method: req.method,
+      route,
+      statusCode: res.statusCode,
+      responseTimeMs
+    });
     req.log.info({
       method: req.method,
       path: req.path,
       statusCode: res.statusCode,
-      responseTimeMs: Math.round(performance.now() - startedAt)
+      responseTimeMs
     }, 'HTTP request completed');
   });
   next();
@@ -74,6 +97,11 @@ app.use(express.json({ limit: '32kb' }));
 app.use('/api/auth', authRoutes);
 app.use('/api/polls', pollRoutes);
 app.use('/api/votes', voteRoutes);
+
+app.get('/api/openapi.json', (req, res) => {
+  res.setHeader('Cache-Control', 'public, max-age=300');
+  res.json(openApiDocument);
+});
 
 app.get('/api/health', async (req, res) => {
   try {
@@ -86,6 +114,11 @@ app.get('/api/health', async (req, res) => {
 });
 
 app.get('/api/metrics', (req, res) => {
+  if (!canReadMetrics(req)) {
+    return res.status(process.env.NODE_ENV === 'production' && !process.env.METRICS_TOKEN ? 404 : 401)
+      .json({ error: 'Metrics access is not available.' });
+  }
+
   const memory = process.memoryUsage();
   res.setHeader('Cache-Control', 'no-store');
   res.json({
@@ -97,8 +130,19 @@ app.get('/api/metrics', (req, res) => {
       heapUsedBytes: memory.heapUsed,
       heapTotalBytes: memory.heapTotal
     },
+    requests: getRequestMetrics(),
     timestamp: new Date().toISOString()
   });
+});
+
+app.get('/api/metrics/prometheus', (req, res) => {
+  if (!canReadMetrics(req)) {
+    return res.status(process.env.NODE_ENV === 'production' && !process.env.METRICS_TOKEN ? 404 : 401)
+      .json({ error: 'Metrics access is not available.' });
+  }
+
+  res.setHeader('Cache-Control', 'no-store');
+  res.type('text/plain; version=0.0.4; charset=utf-8').send(getPrometheusMetrics());
 });
 
 app.use('/api', (req, res) => {

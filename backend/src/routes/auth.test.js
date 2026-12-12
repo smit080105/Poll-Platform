@@ -1,24 +1,38 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
+import bcrypt from 'bcryptjs';
 import express from 'express';
+import jwt from 'jsonwebtoken';
 import request from 'supertest';
 
 const findUnique = jest.fn();
 const create = jest.fn();
 const update = jest.fn();
+const userDelete = jest.fn();
+const userUpdateMany = jest.fn();
+const pollCount = jest.fn();
+const pollFindMany = jest.fn();
+const participationFindMany = jest.fn();
+const participationDeleteMany = jest.fn();
+const auditFindMany = jest.fn();
 const refreshCreate = jest.fn();
 const refreshFindUnique = jest.fn();
 const refreshDelete = jest.fn();
 const refreshUpdateMany = jest.fn();
+const refreshDeleteMany = jest.fn();
 const transaction = jest.fn((operations) => Promise.all(operations));
 
 jest.unstable_mockModule('../database.js', () => ({
   prisma: {
-    user: { findUnique, create, update },
+    user: { findUnique, create, update, delete: userDelete, updateMany: userUpdateMany },
+    poll: { count: pollCount, findMany: pollFindMany },
+    participation: { findMany: participationFindMany, deleteMany: participationDeleteMany },
+    auditLog: { findMany: auditFindMany },
     refreshSession: {
       create: refreshCreate,
       findUnique: refreshFindUnique,
       delete: refreshDelete,
-      updateMany: refreshUpdateMany
+      updateMany: refreshUpdateMany,
+      deleteMany: refreshDeleteMany
     },
     $transaction: transaction
   }
@@ -38,10 +52,18 @@ describe('authentication request validation', () => {
     findUnique.mockClear();
     create.mockClear();
     update.mockClear();
+    userDelete.mockReset();
+    userUpdateMany.mockReset();
+    pollCount.mockReset();
+    pollFindMany.mockReset();
+    participationFindMany.mockReset();
+    participationDeleteMany.mockReset();
+    auditFindMany.mockReset();
     refreshCreate.mockReset();
     refreshFindUnique.mockReset();
     refreshDelete.mockReset();
     refreshUpdateMany.mockReset();
+    refreshDeleteMany.mockReset();
     transaction.mockClear();
     refreshCreate.mockResolvedValue({ id: 'refresh-session-id' });
     loginLimiter.resetKey('127.0.0.1');
@@ -223,6 +245,101 @@ describe('authentication request validation', () => {
 
     expect(response.status).toBe(200);
     expect(response.body.message).toMatch(/verified/i);
+  });
+
+  it('exports account data without exposing any ballot choice', async () => {
+    process.env.JWT_SECRET = 'test-jwt-secret';
+    const token = jwt.sign({ id: 'participant-id', role: 'PARTICIPANT' }, process.env.JWT_SECRET);
+    findUnique.mockResolvedValue({
+      id: 'participant-id',
+      email: 'participant@example.com',
+      name: 'Participant',
+      role: 'PARTICIPANT',
+      createdAt: new Date()
+    });
+    pollFindMany.mockResolvedValue([]);
+    participationFindMany.mockResolvedValue([{ poll: { id: 'poll-id', title: 'Community poll' } }]);
+    auditFindMany.mockResolvedValue([]);
+
+    const response = await request(app)
+      .get('/api/auth/me/export')
+      .set('Authorization', `Bearer ${token}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.participations[0].poll.title).toBe('Community poll');
+    expect(response.body).not.toHaveProperty('ballots');
+    expect(response.body.privacyNote).toMatch(/not linked/i);
+    expect(response.headers['cache-control']).toBe('no-store');
+  });
+
+  it('blocks account deletion while the organizer owns polls', async () => {
+    process.env.JWT_SECRET = 'test-jwt-secret';
+    const token = jwt.sign({ id: 'organizer-id', role: 'ORGANIZER' }, process.env.JWT_SECRET);
+    findUnique.mockResolvedValue({
+      id: 'organizer-id',
+      password: await bcrypt.hash('correct-horse-battery', 4)
+    });
+    pollCount.mockResolvedValue(1);
+
+    const response = await request(app)
+      .delete('/api/auth/me')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ password: 'correct-horse-battery' });
+
+    expect(response.status).toBe(409);
+    expect(response.body.code).toBe('ACCOUNT_HAS_POLLS');
+    expect(userDelete).not.toHaveBeenCalled();
+  });
+
+  it('deletes an account after password confirmation when no polls remain', async () => {
+    process.env.JWT_SECRET = 'test-jwt-secret';
+    const token = jwt.sign({ id: 'participant-id', role: 'PARTICIPANT' }, process.env.JWT_SECRET);
+    findUnique.mockResolvedValue({
+      id: 'participant-id',
+      password: await bcrypt.hash('correct-horse-battery', 4)
+    });
+    pollCount.mockResolvedValue(0);
+    participationDeleteMany.mockResolvedValue({ count: 0 });
+    userDelete.mockResolvedValue({ id: 'participant-id' });
+
+    const response = await request(app)
+      .delete('/api/auth/me')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ password: 'correct-horse-battery' });
+
+    expect(response.status).toBe(204);
+    expect(participationDeleteMany).toHaveBeenCalledWith({ where: { userId: 'participant-id' } });
+    expect(userDelete).toHaveBeenCalledWith({ where: { id: 'participant-id' } });
+    expect(transaction).toHaveBeenCalledTimes(1);
+    expect(response.headers['set-cookie'][0]).toContain('Max-Age=0');
+  });
+
+  it('rejects access tokens after their account has been deleted', async () => {
+    process.env.JWT_SECRET = 'test-jwt-secret';
+    const token = jwt.sign({ id: 'participant-id', role: 'PARTICIPANT' }, process.env.JWT_SECRET);
+    const account = {
+      id: 'participant-id',
+      password: await bcrypt.hash('correct-horse-battery', 4)
+    };
+    findUnique.mockReset()
+      .mockResolvedValueOnce(account)
+      .mockResolvedValueOnce(account)
+      .mockResolvedValueOnce(null);
+    pollCount.mockResolvedValue(0);
+    participationDeleteMany.mockResolvedValue({ count: 0 });
+    userDelete.mockResolvedValue({ id: 'participant-id' });
+
+    const deleteResponse = await request(app)
+      .delete('/api/auth/me')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ password: 'correct-horse-battery' });
+    const subsequentResponse = await request(app)
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${token}`);
+
+    expect(deleteResponse.status).toBe(204);
+    expect(subsequentResponse.status).toBe(401);
+    expect(subsequentResponse.body.error).toMatch(/no longer available/i);
   });
 
   it('rate-limits repeated registration attempts', async () => {
