@@ -14,7 +14,10 @@ Thank you for your interest in contributing to PollWave! 🎉
    ```bash
    npm run install:all
    ```
-5. **Make your changes** and test them locally
+5. **Make your changes** and verify them locally:
+   ```bash
+   npm run check   # lint + backend & frontend unit tests + production build
+   ```
 6. **Commit** with a clear message:
    ```bash
    git commit -m "feat: add poll scheduling feature"
@@ -57,6 +60,10 @@ We follow [Conventional Commits](https://www.conventionalcommits.org/):
 3. Include screenshots for UI changes
 4. Keep PRs focused — one feature per PR
 5. Update documentation if needed
+
+## Reporting Security Issues
+
+Do not open public issues for vulnerabilities — follow [SECURITY.md](SECURITY.md).
 
 ## Reporting Bugs
 

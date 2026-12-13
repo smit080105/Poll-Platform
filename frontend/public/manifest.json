@@ -3,7 +3,16 @@
   "short_name": "PollWave",
   "description": "Private-by-design polls and elections for communities",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#111820",
-  "theme_color": "#111820"
+  "theme_color": "#111820",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
 }

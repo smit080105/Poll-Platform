@@ -23,7 +23,9 @@
     "docker:up": "docker compose -f docker/docker-compose.yml up --build -d",
     "docker:dev": "docker compose -f docker/docker-compose.dev.yml up --build",
     "docker:down": "docker compose -f docker/docker-compose.yml down && docker compose -f docker/docker-compose.dev.yml down",
-    "clean": "node scripts/clean.js"
+    "clean": "node scripts/clean.js",
+    "test:all": "npm test && npm run test:frontend",
+    "check": "npm run lint && npm run test:all && npm run build"
   },
   "keywords": [
     "polling",
@@ -31,17 +33,20 @@
     "express",
     "prisma"
   ],
-  "author": "",
+  "author": "smit080105",
   "license": "MIT",
-  "dependencies": {
-    "express-rate-limit": "^8.7.0",
-    "helmet": "^8.3.0",
-    "morgan": "^1.12.1"
-  },
   "devDependencies": {
     "concurrently": "^9.2.5",
     "eslint": "^9.39.5",
     "eslint-plugin-react": "^7.37.5",
-    "eslint-plugin-react-hooks": "^7.1.1"
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^16.5.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/smit080105/Poll-Platform.git"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }
