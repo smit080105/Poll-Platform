@@ -49,6 +49,8 @@ docker/.env
 
 # ── Testing ──
 coverage/
+test-results/
+playwright-report/
 .nyc_output/
 backups/
 

@@ -1,0 +1,11 @@
+# Poll links are shared with specific communities and should not be indexed.
+User-agent: *
+Disallow: /poll/
+Disallow: /polls/
+Disallow: /results/
+Disallow: /dashboard
+Disallow: /create-poll
+Disallow: /home
+Disallow: /reset-password
+Disallow: /verify-email
+Disallow: /api/

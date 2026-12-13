@@ -15,6 +15,7 @@ RUN npm ci
 # Copy source and build
 COPY frontend/index.html ./index.html
 COPY frontend/vite.config.js ./vite.config.js
+COPY frontend/public ./public
 COPY frontend/src ./src
 RUN npm run build
 

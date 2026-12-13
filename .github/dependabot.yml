@@ -1,0 +1,31 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 5
+    commit-message: { prefix: chore }
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 5
+    commit-message: { prefix: chore }
+    groups:
+      testing:
+        patterns: ["vitest", "@testing-library/*", "@playwright/test", "jsdom"]
+  - package-ecosystem: npm
+    directory: /backend
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 5
+    commit-message: { prefix: chore }
+    groups:
+      prisma:
+        patterns: ["prisma", "@prisma/client"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    commit-message: { prefix: ci }
+  - package-ecosystem: docker
+    directory: /docker
+    schedule: { interval: monthly }
+    commit-message: { prefix: chore }

@@ -4,6 +4,10 @@
 
 **Private-by-design polls and elections for communities.**
 
+[![CI](https://github.com/smit080105/Poll-Platform/actions/workflows/ci.yml/badge.svg)](https://github.com/smit080105/Poll-Platform/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-63c8ae.svg)](LICENSE)
+![Node.js](https://img.shields.io/badge/node-%3E%3D20-339933?logo=node.js&logoColor=white)
+
 PollWave is built for housing societies, student unions, and clubs running real decisions. It separates account-based participation records from option-only ballots, and keeps turnout and results hidden until voting closes.
 
 Organizers create shareable polls with protected registration, while database-enforced participation limits each account to one ballot per poll.
@@ -211,6 +215,10 @@ Run from the project root:
 | `npm run dev:frontend`    | Start frontend only (Vite)           |
 | `npm run dev:backend`     | Start backend only (nodemon)         |
 | `npm run build`           | Build the frontend for production    |
+| `npm test`                | Run backend unit tests (Jest)        |
+| `npm run test:frontend`   | Run frontend unit tests (Vitest)     |
+| `npm run test:all`        | Run backend and frontend unit tests  |
+| `npm run check`           | Lint, run all unit tests, and build — run before opening a PR |
 | `npm run install:all`     | Install root, frontend, and backend dependencies from lockfiles |
 | `npm run clean`           | Remove generated dependencies and frontend build output |
 | `npm run db:push`         | Push Prisma schema to database       |
@@ -247,6 +255,12 @@ Backend integration tests require a migrated PostgreSQL database and a running A
 ## 🤝 Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
+
+---
+
+## 🔐 Security
+
+Please report vulnerabilities privately as described in [SECURITY.md](SECURITY.md) rather than opening a public issue.
 
 ---
 
