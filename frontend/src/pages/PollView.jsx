@@ -4,12 +4,14 @@ import { useAuth } from '../context/AuthContext.jsx';
 import api from '../services/api.js';
 import LoadingSpinner from '../components/LoadingSpinner.jsx';
 import { CheckCircle2, Clock, AlertCircle, LogIn, Check, ShieldCheck } from 'lucide-react';
+import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
 
 function PollView() {
   const { shortId } = useParams();
   const { user } = useAuth();
 
   const [poll, setPoll] = useState(null);
+  useDocumentTitle(poll?.title || 'Poll');
   const [selectedOption, setSelectedOption] = useState(null);
   const [hasVoted, setHasVoted] = useState(false);
   const [loading, setLoading] = useState(true);

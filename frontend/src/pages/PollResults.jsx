@@ -3,12 +3,14 @@ import { useParams, useNavigate } from 'react-router-dom';
 import api from '../services/api.js';
 import LoadingSpinner from '../components/LoadingSpinner.jsx';
 import { ArrowLeft, Copy, Check, Share2, Download, ShieldCheck, ShieldAlert } from 'lucide-react';
+import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
 
 function PollResults() {
   const { pollId } = useParams();
   const navigate = useNavigate();
 
   const [poll, setPoll] = useState(null);
+  useDocumentTitle(poll ? `Results: ${poll.title}` : 'Results');
   const [results, setResults] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');

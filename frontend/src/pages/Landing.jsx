@@ -1,7 +1,9 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, Zap, Shield, BarChart3, CheckCircle2, LockKeyhole, Timer } from 'lucide-react';
+import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
 
 function Landing() {
+  useDocumentTitle(null);
   return (
     <div className="landing">
       {/* Animated background orbs */}

@@ -5,8 +5,10 @@ import api from '../services/api.js';
 import PollCard from '../components/PollCard.jsx';
 import LoadingSpinner from '../components/LoadingSpinner.jsx';
 import { PlusCircle, BarChart3, AlertCircle } from 'lucide-react';
+import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
 
 function Dashboard() {
+  useDocumentTitle('Dashboard');
   const { user } = useAuth();
   const [polls, setPolls] = useState([]);
   const [loading, setLoading] = useState(true);

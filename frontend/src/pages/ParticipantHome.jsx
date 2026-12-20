@@ -4,8 +4,10 @@ import api from '../services/api.js';
 import LoadingSpinner from '../components/LoadingSpinner.jsx';
 import { Search, Users, Clock, ArrowRight } from 'lucide-react';
 import { Vote, Inbox } from 'lucide-react';
+import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
 
 function ParticipantHome() {
+  useDocumentTitle('Browse polls');
   const navigate = useNavigate();
 
   const [polls, setPolls] = useState([]);
