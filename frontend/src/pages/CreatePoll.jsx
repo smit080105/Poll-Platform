@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import api from '../services/api.js';
 import { PlusCircle, Trash2, ArrowLeft, AlertCircle, Send } from 'lucide-react';
+import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
 
 function CreatePoll() {
   const navigate = useNavigate();
   const { pollId } = useParams();
+  useDocumentTitle(pollId ? 'Edit draft poll' : 'Create poll');
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');

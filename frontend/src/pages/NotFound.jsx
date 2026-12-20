@@ -1,7 +1,9 @@
 import { Link } from 'react-router-dom';
 import { Vote } from 'lucide-react';
+import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
 
 function NotFound() {
+  useDocumentTitle('Page not found');
   return (
     <div className="not-found-page">
       <div className="empty-state-icon"><Vote size={40} strokeWidth={1.5} /></div>

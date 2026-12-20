@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { UserPlus, AlertCircle, Eye, EyeOff, Vote, ClipboardList } from 'lucide-react';
+import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
 
 function Register() {
+  useDocumentTitle('Create account');
   const { register } = useAuth();
   const navigate = useNavigate();
 

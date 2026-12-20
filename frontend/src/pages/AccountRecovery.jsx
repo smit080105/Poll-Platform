@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import api from '../services/api.js';
 import { AlertCircle, CheckCircle2, Mail, LockKeyhole } from 'lucide-react';
+import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
 
 export function ForgotPassword() {
+  useDocumentTitle('Reset your password');
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -51,6 +53,7 @@ export function ForgotPassword() {
 }
 
 export function ResetPassword() {
+  useDocumentTitle('Choose a new password');
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token') || '';
   const [password, setPassword] = useState('');
@@ -102,6 +105,7 @@ export function ResetPassword() {
 }
 
 export function VerifyEmail() {
+  useDocumentTitle('Email verification');
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token') || '';
   const [message, setMessage] = useState('');

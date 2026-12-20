@@ -34,14 +34,16 @@ PollWave is designed to reduce direct identity-to-choice exposure in the applica
 
 ## 🏗️ Tech Stack
 
-| Layer      | Technology                                 |
-|------------|--------------------------------------------|
-| Frontend   | React 18, Vite, Lucide Icons               |
-| Backend    | Node.js, Express                            |
-| Database   | Prisma ORM + PostgreSQL                    |
-| Auth       | JWT (JSON Web Tokens) + bcrypt             |
-| Styling    | Custom CSS with design tokens              |
-| DevOps     | Docker, Docker Compose, GitHub Actions     |
+| Layer      | Technology                                                              |
+|------------|-------------------------------------------------------------------------|
+| Frontend   | React 18, React Router, Vite (route-level code splitting), Lucide icons |
+| Backend    | Node.js, Express, Zod, Helmet, Pino structured logging                  |
+| Database   | PostgreSQL with Prisma ORM and versioned migrations                     |
+| Auth       | Short-lived JWT access tokens + rotating, revocable HTTP-only refresh cookies; bcrypt |
+| Rate limit | express-rate-limit, Redis-backed when `REDIS_URL` is set                 |
+| Styling    | Custom CSS design system with tokens; self-hosted IBM Plex fonts        |
+| Testing    | Jest + Supertest (API), Vitest + Testing Library (UI), Playwright (e2e) |
+| DevOps     | Docker, Docker Compose, Nginx + Let's Encrypt, GitHub Actions           |
 
 ---
 
@@ -51,10 +53,12 @@ PollWave is designed to reduce direct identity-to-choice exposure in the applica
 poll-platform/
 ├── .github/            # CI/CD workflows & templates
 ├── frontend/           # React + Vite client app
+│   ├── e2e/            # Playwright end-to-end tests
 │   ├── src/
 │   │   ├── components/ # Reusable UI components
 │   │   ├── context/    # React Context (Auth)
-│   │   ├── pages/      # Route-level pages
+│   │   ├── hooks/      # Shared React hooks
+│   │   ├── pages/      # Route-level pages (lazy-loaded)
 │   │   ├── services/   # API client (Axios)
 │   │   └── styles/     # Design system CSS
 │   ├── index.html
@@ -65,7 +69,8 @@ poll-platform/
 │   │   ├── middleware/ # Auth & role guards
 │   │   ├── routes/     # API route handlers
 │   │   └── utils/      # Validators & helpers
-│   ├── prisma/         # Database schema
+│   ├── prisma/         # Database schema & migrations
+│   ├── openapi.json    # API contract (served at /api/openapi.json)
 │   └── package.json
 ├── docker/             # Docker configuration
 │   ├── Dockerfile.frontend
@@ -73,10 +78,12 @@ poll-platform/
 │   ├── docker-compose.yml
 │   ├── docker-compose.dev.yml
 │   └── nginx.conf
+├── scripts/            # Database backup & cleanup utilities
 ├── .gitignore
 ├── CONTRIBUTING.md
 ├── LICENSE
 ├── README.md
+├── SECURITY.md
 └── package.json        # Root workspace scripts
 ```
 
