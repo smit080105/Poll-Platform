@@ -401,7 +401,7 @@ router.post('/:id/publish', authenticate, roleGuard('ORGANIZER'), async (req, re
 });
 
 // Duplicate a poll as a new draft
-router.post('/:id/duplicate', authenticate, roleGuard('ORGANIZER'), async (req, res) => {
+router.post('/:id/duplicate', pollCreateLimiter, authenticate, roleGuard('ORGANIZER'), async (req, res) => {
   try {
     const poll = await prisma.poll.findUnique({
       where: { id: req.params.id },
