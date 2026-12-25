@@ -118,6 +118,11 @@ function PollView() {
       setHasVoted(true);
       setSuccess('Your participation is recorded separately from your ballot choice.');
     } catch (err) {
+      if (err.response?.status === 409) {
+        // Already participated (e.g. from another tab): show the participated state, not a retryable form.
+        setHasVoted(true);
+        return;
+      }
       setError(err.response?.data?.error || 'Failed to submit vote.');
     } finally {
       setSubmitting(false);

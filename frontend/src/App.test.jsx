@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -22,7 +22,7 @@ describe('App routing', () => {
   it('lazy-loads a route page and sets its document title', async () => {
     renderAt('/login');
     expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
-    expect(document.title).toBe('Sign in · PollWave');
+    await waitFor(() => expect(document.title).toBe('Sign in · PollWave'));
   });
 
   it('renders the not-found page for unknown routes', () => {

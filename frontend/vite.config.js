@@ -5,6 +5,8 @@ export default defineConfig({
   plugins: [react()],
   test: {
     environment: 'jsdom',
+    // Lets Testing Library register its automatic afterEach cleanup between tests.
+    globals: true,
     setupFiles: './src/test/setup.js',
     css: true,
     exclude: ['e2e/**', 'node_modules/**', 'dist/**']

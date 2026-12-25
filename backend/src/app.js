@@ -39,7 +39,17 @@ app.use(cors({
     if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
     return callback(new Error('Origin is not allowed by CORS.'));
   },
-  credentials: true
+  credentials: true,
+  // Let cross-origin clients (VITE_API_URL deployments) read pagination/stat headers.
+  exposedHeaders: [
+    'X-Request-Id',
+    'X-Total-Count',
+    'X-Page',
+    'X-Page-Size',
+    'X-Polls-Count',
+    'X-Active-Polls',
+    'X-Total-Votes'
+  ]
 }));
 app.use(helmet({
   contentSecurityPolicy: {
