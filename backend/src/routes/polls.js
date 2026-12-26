@@ -260,7 +260,7 @@ router.get('/:id', authenticate, async (req, res) => {
       return res.status(404).json({ error: 'Poll not found.' });
     }
     if (poll.organizerId !== req.user.id) {
-      return res.status(403).json({ error: 'Not authorized.' });
+      return res.status(404).json({ error: 'Poll not found.' });
     }
 
     if (poll.status === 'ACTIVE' && new Date() <= new Date(poll.endDate)) {
@@ -284,7 +284,7 @@ router.put('/:id', authenticate, roleGuard('ORGANIZER'), async (req, res) => {
       return res.status(404).json({ error: 'Poll not found.' });
     }
     if (poll.organizerId !== req.user.id) {
-      return res.status(403).json({ error: 'Not authorized.' });
+      return res.status(404).json({ error: 'Poll not found.' });
     }
     if (poll.status === 'ACTIVE') {
       return res.status(400).json({ error: 'Cannot edit an active poll.' });
@@ -368,7 +368,7 @@ router.post('/:id/publish', authenticate, roleGuard('ORGANIZER'), async (req, re
       return res.status(404).json({ error: 'Poll not found.' });
     }
     if (poll.organizerId !== req.user.id) {
-      return res.status(403).json({ error: 'Not authorized.' });
+      return res.status(404).json({ error: 'Poll not found.' });
     }
     if (poll.status === 'ACTIVE') {
       return res.status(400).json({ error: 'Poll is already published.' });
@@ -408,7 +408,7 @@ router.post('/:id/duplicate', pollCreateLimiter, authenticate, roleGuard('ORGANI
       include: { options: true }
     });
     if (!poll) return res.status(404).json({ error: 'Poll not found.' });
-    if (poll.organizerId !== req.user.id) return res.status(403).json({ error: 'Not authorized.' });
+    if (poll.organizerId !== req.user.id) return res.status(404).json({ error: 'Poll not found.' });
 
     let shortId = generateShortId();
     while (await prisma.poll.findUnique({ where: { shortId } })) {
@@ -456,7 +456,7 @@ router.delete('/:id', authenticate, roleGuard('ORGANIZER'), async (req, res) => 
       return res.status(404).json({ error: 'Poll not found.' });
     }
     if (poll.organizerId !== req.user.id) {
-      return res.status(403).json({ error: 'Not authorized.' });
+      return res.status(404).json({ error: 'Poll not found.' });
     }
 
     // All-or-nothing: ballots and participation → options → poll
