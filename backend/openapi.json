@@ -201,7 +201,7 @@
         "summary": "Get an organizer-owned poll",
         "security": [{ "bearerAuth": [] }],
         "parameters": [{ "$ref": "#/components/parameters/Id" }],
-        "responses": { "200": { "description": "Poll details." }, "403": { "description": "Not the poll owner." }, "404": { "$ref": "#/components/responses/NotFound" } }
+        "responses": { "200": { "description": "Poll details." }, "404": { "$ref": "#/components/responses/NotFound" } }
       },
       "put": {
         "tags": ["Polls"],

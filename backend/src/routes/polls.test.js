@@ -183,6 +183,18 @@ describe('organizer poll management', () => {
     });
   });
 
+  describe('GET /api/polls/:id', () => {
+    it("hides another organizer's poll behind a 404", async () => {
+      findUnique.mockResolvedValue(makePoll());
+      userFindUnique.mockResolvedValue({ id: 'organizer-2' });
+
+      const response = await auth(request(app).get('/api/polls/poll-1'), otherOrganizerToken);
+
+      expect(response.status).toBe(404);
+      expect(response.body).toEqual({ error: 'Poll not found.' });
+    });
+  });
+
   describe('PUT /api/polls/:id', () => {
     it('refuses to edit a published poll', async () => {
       findUnique.mockResolvedValue(makePoll({ status: 'ACTIVE' }));
@@ -200,7 +212,7 @@ describe('organizer poll management', () => {
       const response = await auth(request(app).put('/api/polls/poll-1'), otherOrganizerToken)
         .send({ title: 'Hijacked' });
 
-      expect(response.status).toBe(403);
+      expect(response.status).toBe(404);
       expect(pollUpdate).not.toHaveBeenCalled();
     });
   });
@@ -288,7 +300,7 @@ describe('organizer poll management', () => {
 
       const response = await auth(request(app).delete('/api/polls/poll-1'), otherOrganizerToken);
 
-      expect(response.status).toBe(403);
+      expect(response.status).toBe(404);
       expect(transaction).not.toHaveBeenCalled();
     });
   });
