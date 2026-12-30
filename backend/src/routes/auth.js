@@ -30,6 +30,17 @@ export const registrationLimiter = rateLimit({
   store: getRateLimitStore(),
 });
 
+// Shared by password reset and email verification: limits token churn (each
+// forgot-password request replaces the previous reset link) and token guessing.
+export const accountRecoveryLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  message: { error: 'Too many account recovery attempts. Please try again in 15 minutes.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+  store: getRateLimitStore(),
+});
+
 const normalizeEmail = (value = '') => value.trim().toLowerCase();
 const normalizeName = (value = '') => value.trim();
 const normalizeOrganizerCode = (value = '') => typeof value === 'string' ? value.trim() : '';
@@ -220,7 +231,7 @@ router.post('/login', loginLimiter, async (req, res) => {
 });
 
 // Send an account recovery link without revealing whether the email exists
-router.post('/forgot-password', async (req, res) => {
+router.post('/forgot-password', accountRecoveryLimiter, async (req, res) => {
   try {
     const email = typeof req.body?.email === 'string'
       ? normalizeEmail(req.body.email)
@@ -255,7 +266,7 @@ router.post('/forgot-password', async (req, res) => {
 });
 
 // Replace a password using a valid, unexpired recovery token
-router.post('/reset-password', async (req, res) => {
+router.post('/reset-password', accountRecoveryLimiter, async (req, res) => {
   try {
     const token = typeof req.body?.token === 'string' ? req.body.token.trim() : '';
     const passwordError = validateNewPassword(req.body?.password);
@@ -301,7 +312,7 @@ router.post('/reset-password', async (req, res) => {
 });
 
 // Confirm email ownership using a token
-router.post('/verify-email', async (req, res) => {
+router.post('/verify-email', accountRecoveryLimiter, async (req, res) => {
   try {
     const token = typeof req.body?.token === 'string' ? req.body.token.trim() : '';
     if (!token) {
@@ -331,7 +342,7 @@ router.post('/verify-email', async (req, res) => {
 });
 
 // Create a fresh verification link for the authenticated account
-router.post('/email-verification/request', authenticate, async (req, res) => {
+router.post('/email-verification/request', accountRecoveryLimiter, authenticate, async (req, res) => {
   try {
     const user = await prisma.user.findUnique({ where: { id: req.user.id } });
     if (!user) return res.status(404).json({ error: 'User not found.' });
