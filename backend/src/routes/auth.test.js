@@ -38,7 +38,7 @@ jest.unstable_mockModule('../database.js', () => ({
   }
 }));
 
-const { default: authRoutes, loginLimiter, registrationLimiter } = await import('./auth.js');
+const { default: authRoutes, loginLimiter, registrationLimiter, accountRecoveryLimiter } = await import('./auth.js');
 
 const app = express();
 app.use(express.json());
@@ -68,6 +68,7 @@ describe('authentication request validation', () => {
     refreshCreate.mockResolvedValue({ id: 'refresh-session-id' });
     loginLimiter.resetKey('127.0.0.1');
     registrationLimiter.resetKey('127.0.0.1');
+    accountRecoveryLimiter.resetKey('127.0.0.1');
   });
 
   afterEach(() => {
@@ -352,5 +353,21 @@ describe('authentication request validation', () => {
 
     expect(response.status).toBe(429);
     expect(response.body.error).toMatch(/registration/i);
+  });
+
+  it('rate-limits account recovery with a budget shared across recovery endpoints', async () => {
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      const response = await request(app).post('/api/auth/forgot-password').send({});
+      expect(response.status).toBe(200);
+    }
+
+    const forgotResponse = await request(app).post('/api/auth/forgot-password').send({});
+    const resetResponse = await request(app)
+      .post('/api/auth/reset-password')
+      .send({ token: 'guess', password: 'NewPassword123!' });
+
+    expect(forgotResponse.status).toBe(429);
+    expect(forgotResponse.body.error).toMatch(/account recovery/i);
+    expect(resetResponse.status).toBe(429);
   });
 });
